@@ -246,6 +246,12 @@ function home() {
     )
     .join("\n          ");
 
+  const inDev = data.inDevelopment
+    ? `      <article class="entry">
+        <p><strong>${esc(data.inDevelopment.label)}:</strong> ${esc(data.inDevelopment.text)}</p>
+      </article>`
+    : "";
+
   const competitions = data.competitions
     .map((c) => `<div><dt>${esc(c.label)}</dt><dd>${esc(c.text)}</dd></div>`)
     .join("\n        ");
@@ -279,9 +285,7 @@ function home() {
           ${smaller}
         </ul>
       </article>
-      <dl class="skills">
-        <div><dt>${esc(data.inDevelopment.label)}</dt><dd>${esc(data.inDevelopment.text)}</dd></div>
-      </dl>
+${inDev}
     </div>
   </section>
 
