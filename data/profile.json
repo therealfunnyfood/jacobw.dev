@@ -1,0 +1,129 @@
+{
+  "updated": "2026-12-02",
+  "site": {
+    "url": "https://jacobw.dev",
+    "title": "Jacob Wynhof",
+    "description": "Jacob Wynhof is a computer science student and software engineering intern on the Red Team at Lockheed Martin in Orlando, FL. Projects, experience and résumé."
+  },
+  "person": {
+    "name": "Jacob Wynhof",
+    "location": "Orlando, FL",
+    "email": "me@jacobw.dev",
+    "github": { "user": "therealfunnyfood", "url": "https://github.com/therealfunnyfood" },
+    "resume": { "href": "/Jacob_Wynhof_Resume.pdf", "label": "Résumé", "note": "PDF" },
+    "tagline": "Software engineering intern on the Red Team at Lockheed Martin. Computer science student in Orlando.",
+    "intro": [
+      "At Lockheed Martin I build an internal Django app the Red Team uses to log and track mission data. Outside work I write C for a Raspberry Pi macro pad and build Orchestrator, a Windows app that runs several Claude Code agents on one project at once.",
+      "I’m at Valencia College now and transferring to the University of Central Florida."
+    ]
+  },
+  "experience": [
+    {
+      "org": "Lockheed Martin",
+      "role": "College Intern 1, Red Team",
+      "location": "Orlando, FL",
+      "start": "2024-06",
+      "end": null,
+      "points": [
+        "Develop and maintain an internal web application the team uses to log and track mission data.",
+        "Build full-stack features in Django, jQuery and Bootstrap 5.",
+        "Work with the team through Git and GitLab."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "school": "Valencia College",
+      "credential": "Associate in Arts, Computer Science",
+      "location": "Orlando, FL",
+      "note": "Transferring to the University of Central Florida, expected fall 2027.",
+      "coursework": ["Introduction to Computer Science (C)", "Calculus I"]
+    }
+  ],
+  "projects": [
+    {
+      "slug": "orchestrator",
+      "name": "Orchestrator",
+      "year": "2026",
+      "tech": ["Rust", "JavaScript", "Claude Code", "MCP"],
+      "summary": "A Windows desktop app for running a team of Claude Code agents on one project. A lead agent splits the work into tasks, runs each in its own session, answers their questions and checks the results before reporting back.",
+      "repo": "https://github.com/therealfunnyfood/Orchestrator",
+      "page": {
+        "title": "Orchestrator",
+        "description": "Orchestrator is a Windows desktop app by Jacob Wynhof that runs several Claude Code agents on one project, coordinated by a lead agent.",
+        "lede": "A Windows desktop app for running a team of Claude Code agents on one project. You give the work to a lead agent; it breaks the work into tasks and hands each one to a thread, a full Claude Code session working in your project folder. Several threads run at once.",
+        "facts": [
+          ["Platform", "Windows 10 and 11, desktop app with a WebView2 interface"],
+          ["Language", "Rust, with the interface in HTML, CSS and JavaScript"],
+          ["Status", "Released, with a Windows installer on GitHub"],
+          ["License", "MIT"]
+        ],
+        "sections": [
+          {
+            "heading": "How it works",
+            "paragraphs": [
+              "The lead agent talks with its threads while they work. It answers their questions, redirects them, passes results from one thread to another and reviews what each one did before it reports back. Messages you send while an agent is working go straight into its current turn.",
+              "Each thread is your own Claude Code: it uses your login, settings, `CLAUDE.md` files, MCP servers and permission rules. The app drives it with `claude -p --output-format stream-json` and gives every session a set of MCP tools for task lists, questions, media and, for the lead agent, thread management."
+            ]
+          },
+          {
+            "heading": "Cost and model choice",
+            "paragraphs": [
+              "A slider per project sets how much work runs on a Claude Pro or Max plan and how much on API credits; when the plan hits its usage limit, turns can switch to the API. The lead agent picks Haiku, Sonnet or Opus and an effort level for each thread, and each turn records its model, effort, time and cost so later choices can be tuned.",
+              "The lead agent also estimates how long work will take. The app times the real work and shows it how its estimates compared, by kind of work."
+            ]
+          },
+          {
+            "heading": "Permissions and safety",
+            "paragraphs": [
+              "Each project has a permission level, from full access down to plan only. Approval requests show up as cards in the chat, where you can allow, always allow or deny with a note.",
+              "Business workspaces add an approval queue: agents can only propose actions that reach the outside world, and only the person at the app window can approve them. An approval stores a hash of the payload and its attachments, so any change afterwards voids it. Every queue event goes into an audit log where each line is hash-chained to the one before. Secrets are encrypted with Windows DPAPI and redacted from transcripts and logs."
+            ]
+          },
+          {
+            "heading": "Under the hood",
+            "paragraphs": [
+              "One Rust executable holds the window, tray icon and a local web server bound to 127.0.0.1 with a random token per launch. The interface and first-run setup are compiled into the exe. The installer needs no admin rights, and updates are checked against the release checksum before the app restarts into them."
+            ]
+          }
+        ],
+        "links": [
+          { "label": "Source on GitHub", "href": "https://github.com/therealfunnyfood/Orchestrator" },
+          { "label": "Releases", "href": "https://github.com/therealfunnyfood/Orchestrator/releases" }
+        ]
+      }
+    },
+    {
+      "slug": "macro-pad",
+      "name": "Macro pad and media controller",
+      "year": "In progress",
+      "tech": ["C", "LVGL", "Raspberry Pi", "CMake", "Linux"],
+      "summary": "A Raspberry Pi 4B with a touchscreen interface written in C with LVGL. It connects to the computer as a USB HID composite device and works with a companion desktop app. Developed on Arch Linux, with cross-platform builds through CMake and MSYS2.",
+      "repo": null,
+      "page": null
+    },
+    {
+      "slug": "jacobw-dev",
+      "name": "jacobw.dev",
+      "year": "2026",
+      "tech": ["HTML", "CSS", "Node.js"],
+      "summary": "This site. Every page is static HTML generated from one JSON file by a small Node script with no dependencies, hosted on Vercel.",
+      "repo": "https://github.com/therealfunnyfood/jacobw.dev",
+      "page": null
+    }
+  ],
+  "smallerProjects": [
+    { "name": "llm_voice_assistant", "summary": "Voice assistant built on a generative AI model.", "tech": "Python", "href": "https://github.com/therealfunnyfood/llm_voice_assistant" },
+    { "name": "cascade", "summary": "Utility app for Magic: The Gathering players, for iOS and Android.", "tech": "Dart, C++", "href": "https://github.com/therealfunnyfood/cascade" },
+    { "name": "graphingcalculator", "summary": "Graphing calculator with a desktop GUI.", "tech": "Python", "href": "https://github.com/therealfunnyfood/graphingcalculator" },
+    { "name": "sokoban", "summary": "The box-pushing puzzle game, made with pygame.", "tech": "Python", "href": "https://github.com/therealfunnyfood/sokoban" }
+  ],
+  "skills": [
+    { "label": "Languages", "items": ["Python", "Java", "C", "C++", "JavaScript", "HTML/CSS", "Bash"] },
+    { "label": "Frameworks", "items": ["Django", "jQuery", "Bootstrap 5", "LVGL"] },
+    { "label": "Tools", "items": ["Git", "GitLab", "Linux (Arch)", "CMake", "VS Code", "Raspberry Pi"] }
+  ],
+  "contact": {
+    "text": "Email is the fastest way to reach me."
+  }
+}
