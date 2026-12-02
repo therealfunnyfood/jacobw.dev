@@ -1,6 +1,6 @@
 """Build the public one-page resume PDF (Jacob_Wynhof_Resume.pdf) from job-search's resume markdown.
 
-Usage: python tools/resume/build_public_resume.py <resume-YYYY-MM.md> [--profile profile.json] [--out Jacob_Wynhof_Resume.pdf]
+Usage: python tools/resume/build_public_resume.py <resume-YYYY-MM.md> [--profile data/profile.json] [--out Jacob_Wynhof_Resume.pdf]
 
 Steps: strip phone + ZIP -> render HTML with the copied build_resume.py -> headless Edge
 (below-normal priority, no window) -> guard (1 page, no phone/ZIP) -> drift check (warning only).
@@ -65,25 +65,31 @@ def guard(pdf, html_path):
     return ok, notes
 
 
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+
+def _month(v):
+    m = re.fullmatch(r"(\d{4})-(\d{2})", v or "")
+    return f"{MONTHS[int(m.group(2)) - 1]} {m.group(1)}" if m else v
+
+
 def drift(profile, md):
+    """Employer, title, date and school facts from the site's data/profile.json that the .md lacks."""
     p = json.loads(Path(profile).read_text(encoding="utf-8"))
     facts = []
-    def walk(o, key=""):
-        if isinstance(o, dict):
-            for k, v in o.items(): walk(v, k)
-        elif isinstance(o, list):
-            for v in o: walk(v, key)
-        elif isinstance(o, str) and re.search(r"employer|company|title|role|date|start|end|from|to|year", key, re.I):
-            facts.append((key, o))
-    walk(p)
+    for e in p.get("experience", []):
+        facts += [("employer", e.get("org")), ("title", e.get("role")),
+                  ("start", _month(e.get("start"))), ("end", _month(e.get("end")))]
+    for e in p.get("education", []):
+        facts += [("school", e.get("school")), ("credential", e.get("credential"))]
     norm = lambda s: re.sub(r"\s+", " ", s.lower())
     nm = norm(md)
-    return [f"{k}: {v}" for k, v in facts if norm(v) not in nm]
+    return [f"{k}: {v}" for k, v in facts if v and norm(v) not in nm]
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("md"); ap.add_argument("--profile"); ap.add_argument("--out", default=str(ROOT / "Jacob_Wynhof_Resume.pdf"))
+    ap.add_argument("md"); ap.add_argument("--profile", default=str(ROOT / "data" / "profile.json")); ap.add_argument("--out", default=str(ROOT / "Jacob_Wynhof_Resume.pdf"))
     a = ap.parse_args()
     edge = next((e for e in EDGES if os.path.exists(e)), None)
     if not edge:
@@ -107,12 +113,12 @@ def main():
             sys.exit("GUARD FAILED - output not written")
         shutil.copyfile(pdf, a.out)
         print("wrote", a.out)
-        if a.profile:
+        if Path(a.profile).exists():
             d = drift(a.profile, md)
             print("drift: " + ("none" if not d else f"{len(d)} profile fact(s) not in the .md (warning only):"))
             for x in d: print("  -", x)
         else:
-            print("drift: skipped (no --profile given)")
+            print(f"drift: skipped ({a.profile} not found)")
 
 
 if __name__ == "__main__":
