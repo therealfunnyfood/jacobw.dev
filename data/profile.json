@@ -97,7 +97,7 @@
           {
             "heading": "Under the hood",
             "paragraphs": [
-              "One Rust executable holds the window, tray icon and a local web server bound to 127.0.0.1 with a random token per launch. The interface and first-run setup are compiled into the exe. The installer needs no admin rights, and updates are checked against the release checksum before the app restarts into them."
+              "One executable holds the window, tray icon and a local web server bound to 127.0.0.1 with a random token per launch. The interface and first-run setup are compiled into the exe. The installer needs no admin rights, and updates are checked against the release checksum before the app restarts into them."
             ]
           }
         ],
