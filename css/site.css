@@ -139,6 +139,9 @@ code {
 .actions.small { margin-top: 0.25rem; }
 .actions.small a { font-weight: 400; }
 .note { color: var(--muted); font-weight: 400; }
+.all-projects { margin-top: 2.75rem; }
+.all-projects a { display: inline-block; padding-block: 0.75rem; font-weight: 500; }
+.intro > .meta:first-child a { display: inline-block; padding-block: 0.625rem; margin-block: -0.625rem; }
 
 /* ---------- sections: heading column + content column ---------- */
 .block {

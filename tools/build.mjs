@@ -38,8 +38,8 @@ const link = (href, text, cls = "") =>
 
 // Link whose address is printed after it on paper (see @media print in site.css).
 const shortUrl = (href) => (isExternal(href) ? href : site.url + href).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
-const plink = (href, text) =>
-  `<a href="${esc(href)}" data-url="${esc(shortUrl(href))}"${isExternal(href) ? ' rel="noopener"' : ""}>${text}</a>`;
+const plink = (href, text, label) =>
+  `<a href="${esc(href)}"${label ? ` aria-label="${esc(label)}"` : ""} data-url="${esc(shortUrl(href))}"${isExternal(href) ? ' rel="noopener"' : ""}>${text}</a>`;
 
 const projectUrl = (p) => `/projects/${p.slug}/`;
 
@@ -161,12 +161,12 @@ ${footer()}
 }
 
 function siteNav(path) {
-  const cur = (on) => (on ? ' aria-current="page"' : "");
+  const cur = (here, section) => (path === here ? ' aria-current="page"' : section && path.startsWith(section) ? ' aria-current="true"' : "");
   return `<nav class="site-nav wrap no-print" aria-label="Site">
-  <a href="/"${cur(path === "/")}>${esc(person.name)}</a>
+  <a href="/"${cur("/", null)}>${esc(person.name)}</a>
   <ul>
-    <li><a href="/#projects">Projects</a></li>
-    <li><a href="/notes/"${cur(path.startsWith("/notes/"))}>Notes</a></li>
+    <li><a href="/projects/"${cur("/projects/", "/projects/")}>Projects</a></li>
+    <li><a href="/notes/"${cur("/notes/", "/notes/")}>Notes</a></li>
   </ul>
 </nav>`;
 }
@@ -225,6 +225,7 @@ function home() {
     .map((p) => {
       const title = p.page ? plink(projectUrl(p), esc(p.name)) : p.repo ? plink(p.repo, esc(p.name)) : esc(p.name);
       const more = [];
+      if (p.page) more.push(link(projectUrl(p), "Read the case study →"));
       if (p.repo) more.push(link(p.repo, "Source on GitHub"));
       return `<article class="entry">
         <header class="entry-head">
@@ -286,6 +287,7 @@ function home() {
         </ul>
       </article>
 ${inDev}
+      <p class="all-projects no-print">${link("/projects/", "Projects page →")}</p>
     </div>
   </section>
 
@@ -372,6 +374,7 @@ function projectPage(p) {
   ${diagramBlock(pg.diagram)}` : "";
   const body = `<main id="main" class="wrap">
   <header class="intro">
+    <p class="meta no-print">${link("/projects/", "← All projects")}</p>
     <h1>${esc(pg.title)}</h1>
     <p class="tagline">${inline(pg.lede)}</p>
     <dl class="facts">
@@ -384,7 +387,7 @@ function projectPage(p) {
   <section class="block no-print">
     <h2>More</h2>
     <div class="block-body">
-      <p>${link("/#projects", "Other projects")} · ${link("/", `About ${esc(person.name)}`)}</p>
+      <p>${link("/projects/", "All projects")} · ${link("/", `About ${esc(person.name)}`)}</p>
     </div>
   </section>
 </main>`;
@@ -412,6 +415,60 @@ function projectNotes(pg) {
       </ul>
     </div>
   </section>`;
+}
+
+function projectsIndex() {
+  const entries = data.projects
+    .map((p) => {
+      const href = p.page ? projectUrl(p) : null;
+      const go = href
+        ? `<li class="no-print">${plink(href, "Read the case study →")}</li>${p.repo ? `<li>${plink(p.repo, "Source on GitHub", `${p.name} source on GitHub`)}</li>` : ""}`
+        : "";
+      return `<article class="entry">
+        <header class="entry-head">
+          <h3>${href ? plink(href, esc(p.name)) : p.repo ? plink(p.repo, esc(p.name)) : esc(p.name)}</h3>
+          <p class="meta">${esc(p.year)}</p>
+        </header>
+        <p class="sub">${esc(p.kind)}</p>
+        ${p.summary.map((x) => `<p>${inline(x)}</p>`).join("\n        ")}
+        <p class="meta">${p.tech.map(esc).join(", ")}</p>${go ? `\n        <ul class="actions small">${go}</ul>` : ""}
+      </article>`;
+    })
+    .join("\n      ");
+  const smaller = data.smallerProjects
+    .map((s) => `<li>${plink(s.href, esc(s.name))} <span class="meta">${esc(s.tech)}</span></li>`)
+    .join("\n          ");
+  const inDev = data.inDevelopment
+    ? `
+      <article class="entry">
+        <p><strong>${esc(data.inDevelopment.label)}:</strong> ${esc(data.inDevelopment.text)}</p>
+      </article>`
+    : "";
+  const body = `<main id="main" class="wrap">
+  <header class="intro">
+    <h1>Projects</h1>
+    <p class="tagline">Orchestrator, Atlas, this site and smaller work on GitHub.</p>
+  </header>
+
+  <section class="block" aria-labelledby="all-projects">
+    <h2 id="all-projects">All projects</h2>
+    <div class="block-body">
+      ${entries}
+      <article class="entry">
+        <h3 class="minor">Other projects on GitHub</h3>
+        <ul class="plain">
+          ${smaller}
+        </ul>
+      </article>${inDev}
+    </div>
+  </section>
+</main>`;
+  return page({
+    path: "/projects/",
+    title: `Projects · ${person.name}`,
+    description: `Projects by ${person.name}: Orchestrator, Atlas, this site and smaller work on GitHub.`,
+    body,
+  });
 }
 
 function notesIndex() {
@@ -518,10 +575,11 @@ outputs.set("index.html", home());
 outputs.set("404.html", notFound());
 for (const p of pages) outputs.set(`projects/${p.slug}/index.html`, projectPage(p));
 
+outputs.set("projects/index.html", projectsIndex());
 outputs.set("notes/index.html", notesIndex());
 for (const n of notes) outputs.set(`notes/${n.slug}/index.html`, notePage(n));
 
-const urls = ["/", ...pages.map(projectUrl), "/notes/", ...notes.map(noteUrl)];
+const urls = ["/", "/projects/", ...pages.map(projectUrl), "/notes/", ...notes.map(noteUrl)];
 outputs.set(
   "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>
