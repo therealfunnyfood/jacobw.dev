@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas privacy design · Jacob Wynhof</title>
+<meta name="description" content="Atlas is a personal assistant on a server in my house.">
+<link rel="canonical" href="https://jacobw.dev/notes/atlas-privacy/">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/plex-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Jacob Wynhof">
+<meta property="og:title" content="Atlas privacy design · Jacob Wynhof">
+<meta property="og:description" content="Atlas is a personal assistant on a server in my house.">
+<meta property="og:url" content="https://jacobw.dev/notes/atlas-privacy/">
+<meta property="og:image" content="https://jacobw.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Jacob Wynhof: Computer science student in Orlando. Returning software engineering intern on Lockheed Martin’s Red Team.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Atlas privacy design · Jacob Wynhof">
+<meta name="twitter:description" content="Atlas is a personal assistant on a server in my house.">
+<meta name="twitter:image" content="https://jacobw.dev/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Atlas privacy design","description":"Atlas is a personal assistant on a server in my house.","datePublished":"2026-12-02","author":{"@type":"Person","name":"Jacob Wynhof","url":"https://jacobw.dev/"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="site-nav wrap no-print" aria-label="Site">
+  <a href="/">Jacob Wynhof</a>
+  <ul>
+    <li><a href="/#projects">Projects</a></li>
+    <li><a href="/notes/" aria-current="page">Notes</a></li>
+  </ul>
+</nav>
+<main id="main" class="wrap">
+  <article class="note">
+    <header class="note-head">
+      <p class="meta"><a href="/notes/">Notes</a> · <time datetime="2026-12-02">Dec 2, 2026</time></p>
+      <h1>Atlas privacy design</h1>
+    </header>
+    <div class="note-body">
+<p>Atlas is a personal assistant on a server in my house. It can read my notes and act on my desktop. I designed, directed and shipped it as an AI-assisted project. This note covers four parts of its privacy design: redaction before anything leaves the house, signed approvals, a hash-chained audit log and a policy floor in code. Built and tested at home; not run as a production service.</p>
+<h2>Redaction</h2>
+<p>Atlas runs on a local model but can escalate hard questions to a hosted one. The rule for that path: only redacted context goes out, and if redaction can't be guaranteed, nothing goes.</p>
+<p>The redactor works in layers:</p>
+<ol>
+<li><strong>A sensitivity gate.</strong> High-sensitivity segments are replaced with a stub, never sent and never shown to the redaction models. Unknown sensitivity counts as medium.</li>
+<li><strong>Rules on the server.</strong> About 30 provider-style secret patterns, keyword and shape rules for passwords and passphrases, pattern PII (emails, phones, Luhn-checked cards, IBANs, addresses), and my own known identifiers and contacts from the notes vault. Every alias of a person maps to the same placeholder.</li>
+<li><strong>Two models on my PC.</strong> A privacy filter and a GLiNER2 PII model, with their results unioned. The PC receives text with secrets already masked, so secrets never leave the server.</li>
+<li><strong>A residual check.</strong> The rules run again on the redacted output, and any hit withholds the request.</li>
+</ol>
+<p>If the PC is off, a model times out, either model fails, or an answer is malformed, the redactor raises <code>EscalationWithheld</code> and the caller tells me instead of sending. The one exception, a rules-only mode for low-sensitivity text, is off by default. The cost is availability: escalation is withheld whenever my PC is off. The placeholder map that restores names in the answer lives only in memory, and its <code>repr</code> hides the values so it can't slip into a log line.</p>
+<p>It was measured on synthetic data only. One evaluation set was sealed in a commit before the second round of tuning and run exactly once. All three layers together hit 99.7% PII recall on it, but only 95.7% on secrets, below my 99% target. The misses were dotted or three-word passphrases with no cue, excluded on purpose because those shapes are usually module paths and ordinary identifiers. The shortfall is documented, not tuned away on the sealed set.</p>
+<h2>Signed approvals</h2>
+<p>An approval covers a SHA-256 of the tool and its canonical arguments, works once and expires. Right before execution, the queue checks the call again: still approved, unexpired, unused and the same payload. A changed argument is refused. Only an authenticated human channel can resolve an approval, and an empty approver list means nobody can, so nothing the model or a tool writes can approve anything.</p>
+<p>The iPhone app adds a stronger channel. Approve and Deny both require Face ID, and a P-256 key that never leaves the phone's Secure Enclave signs the answer. The server verifies that signature against the key enrolled at pairing, over a string that binds the device, the approval id, the decision, the scope and the payload hash, with a timestamp inside 120 seconds. A bad signature is logged and rejected. A payload hash that no longer matches is rejected as changed.</p>
+<h2>Audit log</h2>
+<p>Every decision goes to an append-only audit trail: a JSONL file, a SQLite table and, when a vault is configured, the vault's daily log. Each JSONL entry stores the previous entry's hash and a SHA-256 over that hash plus its own canonical body, so <code>verify_chain</code> catches any edited, inserted or removed line. Strings are scrubbed for secrets before they're logged, and approvals keep only the payload hash in the audit. The agent has no tool that can touch the log.</p>
+<h2>Policy floor</h2>
+<p>The base rules live in Python, not in config. A YAML file can add rules or tune thresholds, but it can't remove the built-in ones:</p>
+<ul>
+<li><strong>Always block:</strong> destroying disks or system and home folders, turning off security controls, piping downloaded scripts into a shell, and any shell command that touches Atlas's own policy, audit or approval records. Matching also runs on de-obfuscated forms, so quoting tricks and lookalike characters don't get through.</li>
+<li><strong>Always ask:</strong> money, contacting anyone, deleting, secrets, sudo, anything outside the sandbox, and escalation to the hosted model.</li>
+<li><strong>Taint:</strong> once untrusted web, email or shell output enters a turn, any action beyond a read asks me.</li>
+<li><strong>Web reads:</strong> since 13 November 2026, searches and page reads go through without asking unless the URL or query carries private data. That is checked with the redaction rules, the vault's identifiers for people I didn't type myself, and encoded text hidden in a URL.</li>
+<li><strong>Integrity:</strong> the policy file's hash is pinned at startup. If it changes on disk, everything except local reads is blocked until a person restarts the service.</li>
+</ul>
+<p>A local classifier model reviews what the floor lets through, but it can only tighten a decision, never loosen one, and it isn't consulted at all once a turn is tainted.</p>
+    </div>
+  </article>
+  <p class="note-more no-print"><a href="/projects/atlas/">About Atlas</a> · <a href="/notes/">All notes</a></p>
+</main>
+<footer class="site-footer wrap no-print">
+  <p>Jacob Wynhof, Orlando, FL</p>
+  <p><a href="mailto:me@jacobw.dev">me@jacobw.dev</a> · <a href="https://github.com/therealfunnyfood" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/jacob-wynhof-01234528b" rel="noopener">LinkedIn</a> · <a href="https://github.com/therealfunnyfood/jacobw.dev" rel="noopener">Site source</a></p>
+</footer>
+</body>
+</html>

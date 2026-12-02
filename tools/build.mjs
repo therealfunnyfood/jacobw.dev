@@ -3,7 +3,7 @@
 // No dependencies. Usage:
 //   node tools/build.mjs          write the generated files
 //   node tools/build.mjs --check  exit 1 if any committed file differs from a fresh build
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,6 +23,10 @@ const month = (ym) => {
   const [y, m] = ym.split("-").map(Number);
   return `${MONTHS[m - 1]} ${y}`;
 };
+const dateLong = (d) => {
+  const [y, m, day] = d.split("-").map(Number);
+  return `${MONTHS[m - 1]} ${day}, ${y}`;
+};
 const range = (start, end) =>
   `<time datetime="${start}">${month(start)}</time>&#8202;–&#8202;${
     end ? `<time datetime="${end}">${month(end)}</time>` : "present"
@@ -38,6 +42,80 @@ const plink = (href, text) =>
   `<a href="${esc(href)}" data-url="${esc(shortUrl(href))}"${isExternal(href) ? ' rel="noopener"' : ""}>${text}</a>`;
 
 const projectUrl = (p) => `/projects/${p.slug}/`;
+
+// ---------- markdown (notes) ----------
+// Small renderer for the subset the notes use: # headings, paragraphs, bullet
+// and numbered lists, fenced code, **bold**, *italic*, `code` and [links](url).
+// All text is escaped first; only the tags built here reach the output.
+const LIST_ITEM = /^\s*([-*]|\d+\.)\s+/;
+
+function mdInline(src) {
+  const spans = [];
+  const stash = (html) => `\u0000${spans.push(html) - 1}\u0000`;
+  let t = esc(src).replace(/\u0000/g, "");
+  t = t.replace(/`([^`]+)`/g, (_, c) => stash(`<code>${c}</code>`));
+  t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, text, href) =>
+    /^(https?:\/\/|\/|#|mailto:)/.test(href) ? stash(link(href.replace(/&amp;/g, "&"), text)) : m
+  );
+  t = t.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?!\w)/g, "$1<em>$2</em>");
+  // A stashed span can contain another placeholder (code inside a link), so swap until none remain.
+  const slot = /\u0000(\d+)\u0000/g;
+  while (slot.test(t)) t = t.replace(slot, (_, i) => spans[Number(i)]);
+  return t;
+}
+
+function markdown(src, baseLevel = 1) {
+  const lines = src.replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    let m;
+    if (/^```/.test(line)) {
+      const buf = [];
+      i++;
+      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+      i++;
+      out.push(`<pre><code>${esc(buf.join("\n"))}</code></pre>`);
+    } else if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
+      const n = Math.min(6, m[1].length - 1 + baseLevel);
+      out.push(`<h${n}>${mdInline(m[2])}</h${n}>`);
+      i++;
+    } else if (LIST_ITEM.test(line)) {
+      const ordered = /^\s*\d+\./.test(line);
+      const items = [];
+      while (i < lines.length && LIST_ITEM.test(lines[i]) && /^\s*\d+\./.test(lines[i]) === ordered) {
+        let item = lines[i++].replace(LIST_ITEM, "");
+        while (i < lines.length && /^\s+\S/.test(lines[i]) && !LIST_ITEM.test(lines[i])) item += " " + lines[i++].trim();
+        items.push(`<li>${mdInline(item)}</li>`);
+      }
+      const tag = ordered ? "ol" : "ul";
+      out.push(`<${tag}>\n${items.join("\n")}\n</${tag}>`);
+    } else {
+      const buf = [];
+      while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```)/.test(lines[i]) && !LIST_ITEM.test(lines[i])) buf.push(lines[i++].trim());
+      out.push(`<p>${mdInline(buf.join(" "))}</p>`);
+    }
+  }
+  return out.join("\n");
+}
+
+// Notes: content/notes/<slug>.md, first line "# Title". The index summary is the
+// first sentence of the first paragraph; all notes share one publication date.
+const NOTES_DATE = "2026-12-02";
+const notesDir = join(root, "content", "notes");
+const notes = (existsSync(notesDir) ? readdirSync(notesDir).filter((f) => f.endsWith(".md")).sort() : []).map((f) => {
+  const src = readFileSync(join(notesDir, f), "utf8").replace(/\r\n/g, "\n");
+  if (/<!--/.test(src)) throw new Error(`${f}: HTML comments must not ship`);
+  const [, title, rest] = src.match(/^# (.+)\n([\s\S]*)$/);
+  const first = rest.trim().split(/\n\n/)[0].replace(/\s*\n\s*/g, " ");
+  const summary = (first.match(/^.*?[.!?](?=\s|$)/) || [first])[0];
+  const plain = (x) => x.replace(/\*\*|`/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+  return { slug: f.replace(/\.md$/, ""), title, summary, plainSummary: plain(summary), body: rest.trim() };
+});
+const noteBySlug = (slug) => notes.find((n) => n.slug === slug);
+const noteUrl = (n) => `/notes/${n.slug}/`;
 
 // ---------- layout ----------
 function page({ path, title, description, body, jsonLd, ogType = "website" }) {
@@ -74,11 +152,23 @@ function page({ path, title, description, body, jsonLd, ogType = "website" }) {
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+${siteNav(path)}
 ${body}
 ${footer()}
 </body>
 </html>
 `;
+}
+
+function siteNav(path) {
+  const cur = (on) => (on ? ' aria-current="page"' : "");
+  return `<nav class="site-nav wrap no-print" aria-label="Site">
+  <a href="/"${cur(path === "/")}>${esc(person.name)}</a>
+  <ul>
+    <li><a href="/#projects">Projects</a></li>
+    <li><a href="/notes/"${cur(path.startsWith("/notes/"))}>Notes</a></li>
+  </ul>
+</nav>`;
 }
 
 function footer() {
@@ -273,8 +363,7 @@ function projectPage(p) {
   const diagram = pg.diagram ? `
 
   ${diagramBlock(pg.diagram)}` : "";
-  const body = `<nav class="crumbs wrap no-print" aria-label="Breadcrumb">${link("/", esc(person.name))}</nav>
-<main id="main" class="wrap">
+  const body = `<main id="main" class="wrap">
   <header class="intro">
     <h1>${esc(pg.title)}</h1>
     <p class="tagline">${inline(pg.lede)}</p>
@@ -283,7 +372,7 @@ function projectPage(p) {
     </dl>${links}
   </header>${diagram}
 
-  ${sections}
+  ${sections}${projectNotes(pg)}
 
   <section class="block no-print">
     <h2>More</h2>
@@ -301,6 +390,79 @@ function projectPage(p) {
     author: { "@type": "Person", name: person.name, url: site.url + "/" },
   };
   return page({ path: projectUrl(p), title: `${pg.title}, a project by ${person.name}`, description: pg.description, body, jsonLd, ogType: "article" });
+}
+
+function projectNotes(pg) {
+  const list = (pg.notes || []).map(noteBySlug).filter(Boolean);
+  if (!list.length) return "";
+  return `
+
+  <section class="block no-print" aria-labelledby="notes">
+    <h2 id="notes">Notes</h2>
+    <div class="block-body">
+      <ul class="plain">
+        ${list.map((n) => `<li>${link(noteUrl(n), esc(n.title))}<br><span class="meta">${esc(n.plainSummary)}</span></li>`).join("\n        ")}
+      </ul>
+    </div>
+  </section>`;
+}
+
+function notesIndex() {
+  const entries = notes
+    .map(
+      (n) => `<article class="entry">
+        <header class="entry-head">
+          <h3>${link(noteUrl(n), esc(n.title))}</h3>
+          <p class="meta"><time datetime="${NOTES_DATE}">${dateLong(NOTES_DATE)}</time></p>
+        </header>
+        <p>${mdInline(n.summary)}</p>
+      </article>`
+    )
+    .join("\n      ");
+  const body = `<main id="main" class="wrap">
+  <header class="intro">
+    <h1>Notes</h1>
+    <p class="tagline">How I built two of my projects, written down.</p>
+  </header>
+
+  <section class="block" aria-labelledby="all-notes">
+    <h2 id="all-notes">All notes</h2>
+    <div class="block-body">
+      ${entries}
+    </div>
+  </section>
+</main>`;
+  return page({
+    path: "/notes/",
+    title: `Notes · ${person.name}`,
+    description: "Design notes on Orchestrator and Atlas, two AI-assisted projects.",
+    body,
+  });
+}
+
+function notePage(n) {
+  const owner = data.projects.find((p) => p.page && (p.page.notes || []).includes(n.slug));
+  const body = `<main id="main" class="wrap">
+  <article class="note">
+    <header class="note-head">
+      <p class="meta"><a href="/notes/">Notes</a> · <time datetime="${NOTES_DATE}">${dateLong(NOTES_DATE)}</time></p>
+      <h1>${mdInline(n.title)}</h1>
+    </header>
+    <div class="note-body">
+${markdown(n.body)}
+    </div>
+  </article>
+  <p class="note-more no-print">${owner ? `${link(projectUrl(owner), `About ${esc(owner.name)}`)} · ` : ""}${link("/notes/", "All notes")}</p>
+</main>`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: n.title,
+    description: n.plainSummary,
+    datePublished: NOTES_DATE,
+    author: { "@type": "Person", name: person.name, url: site.url + "/" },
+  };
+  return page({ path: noteUrl(n), title: `${n.title} · ${person.name}`, description: n.plainSummary, body, jsonLd, ogType: "article" });
 }
 
 // Architecture diagram as semantic HTML: an ordered list of tiers, top to bottom.
@@ -349,7 +511,10 @@ outputs.set("index.html", home());
 outputs.set("404.html", notFound());
 for (const p of pages) outputs.set(`projects/${p.slug}/index.html`, projectPage(p));
 
-const urls = ["/", ...pages.map(projectUrl)];
+outputs.set("notes/index.html", notesIndex());
+for (const n of notes) outputs.set(`notes/${n.slug}/index.html`, notePage(n));
+
+const urls = ["/", ...pages.map(projectUrl), "/notes/", ...notes.map(noteUrl)];
 outputs.set(
   "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>

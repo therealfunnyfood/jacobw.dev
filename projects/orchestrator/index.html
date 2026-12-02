@@ -30,7 +30,13 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<nav class="crumbs wrap no-print" aria-label="Breadcrumb"><a href="/">Jacob Wynhof</a></nav>
+<nav class="site-nav wrap no-print" aria-label="Site">
+  <a href="/">Jacob Wynhof</a>
+  <ul>
+    <li><a href="/#projects">Projects</a></li>
+    <li><a href="/notes/">Notes</a></li>
+  </ul>
+</nav>
 <main id="main" class="wrap">
   <header class="intro">
     <h1>Orchestrator</h1>
@@ -90,6 +96,15 @@
     <h2>Under the hood</h2>
     <div class="block-body prose">
       <p>One executable holds the window, tray icon and a local web server bound to 127.0.0.1 with a random token per launch. The interface and first-run setup are compiled into the exe. The installer needs no admin rights, and updates are checked against the release checksum before the app restarts into them.</p>
+    </div>
+  </section>
+
+  <section class="block no-print" aria-labelledby="notes">
+    <h2 id="notes">Notes</h2>
+    <div class="block-body">
+      <ul class="plain">
+        <li><a href="/notes/orchestrator-design/">How Orchestrator runs and approves Claude Code agents</a><br><span class="meta">Orchestrator is a Windows desktop app that I designed, directed and shipped as an AI-assisted project.</span></li>
+      </ul>
     </div>
   </section>
 

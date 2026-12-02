@@ -8,6 +8,7 @@ All content (intro, experience, projects, project pages, education, skills, cont
 
 - `index.html`
 - `projects/<slug>/index.html`, one per project that has a `page` object
+- `notes/index.html` and `notes/<slug>/index.html`, one per `content/notes/<slug>.md`
 - `404.html`
 - `sitemap.xml`, `robots.txt`
 
@@ -19,6 +20,8 @@ node tools/build.mjs --check   # exit 1 if any committed file differs from a fre
 ```
 
 Run `--check` before committing (or in CI) so that the data and the HTML can't drift apart. The script needs Node 18 or newer and has no dependencies, so there's nothing to install.
+
+To add a note, put `content/notes/<slug>.md` (first line `# Title`, no HTML comments) in place and list the slug in a project page's `notes` array to link it from there. The index summary is the note's first sentence.
 
 To add a project page, give the project a `page` object (see `orchestrator` in the JSON). The build creates `/projects/<slug>/`, links the project title to it and adds it to the sitemap. A `diagram` object in the page adds an Architecture section: `rows` alternate between tiers (`place` plus `nodes` as `[name, detail]` pairs) and connectors (`via` text, `dir` of `down` or `both`).
 

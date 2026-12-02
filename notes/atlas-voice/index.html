@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Atlas voice pipeline · Jacob Wynhof</title>
+<meta name="description" content="Atlas is a personal assistant that runs on a Linux server in my house, with a local language model on an older GPU.">
+<link rel="canonical" href="https://jacobw.dev/notes/atlas-voice/">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/plex-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Jacob Wynhof">
+<meta property="og:title" content="The Atlas voice pipeline · Jacob Wynhof">
+<meta property="og:description" content="Atlas is a personal assistant that runs on a Linux server in my house, with a local language model on an older GPU.">
+<meta property="og:url" content="https://jacobw.dev/notes/atlas-voice/">
+<meta property="og:image" content="https://jacobw.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Jacob Wynhof: Computer science student in Orlando. Returning software engineering intern on Lockheed Martin’s Red Team.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Atlas voice pipeline · Jacob Wynhof">
+<meta name="twitter:description" content="Atlas is a personal assistant that runs on a Linux server in my house, with a local language model on an older GPU.">
+<meta name="twitter:image" content="https://jacobw.dev/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"The Atlas voice pipeline","description":"Atlas is a personal assistant that runs on a Linux server in my house, with a local language model on an older GPU.","datePublished":"2026-12-02","author":{"@type":"Person","name":"Jacob Wynhof","url":"https://jacobw.dev/"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="site-nav wrap no-print" aria-label="Site">
+  <a href="/">Jacob Wynhof</a>
+  <ul>
+    <li><a href="/#projects">Projects</a></li>
+    <li><a href="/notes/" aria-current="page">Notes</a></li>
+  </ul>
+</nav>
+<main id="main" class="wrap">
+  <article class="note">
+    <header class="note-head">
+      <p class="meta"><a href="/notes/">Notes</a> · <time datetime="2026-12-02">Dec 2, 2026</time></p>
+      <h1>The Atlas voice pipeline</h1>
+    </header>
+    <div class="note-body">
+<p>Atlas is a personal assistant that runs on a Linux server in my house, with a local language model on an older GPU. I designed, directed and shipped it as an AI-assisted project. This note covers the voice path: I say &quot;Hey Atlas&quot;, ask something, and hear an answer in my headset. It works today, and most of the decisions came from fitting it onto modest hardware.</p>
+<h2>PC and server</h2>
+<p>The pipeline is split between my Windows PC and the server. A small companion app on the PC owns the mic and speaker. It dials out to the server over an encrypted WebSocket link. The server never connects to the PC, because its LAN egress is blocked. On the server, the voice service is a library hosted inside the agent process.</p>
+<h2>Listening on the PC</h2>
+<p>The companion runs three small models, all on ONNX Runtime, so the PC side needs no PyTorch for listening:</p>
+<ul>
+<li><strong>openWakeWord</strong> for the wake word. The stock models don't include &quot;Hey Atlas&quot;, so Atlas uses a custom-trained model. It runs at a threshold of 0.85, which costs under a point of recall for about 40% fewer false wakes than 0.6. Push-to-talk stays as a backup, through <code>RegisterHotKey</code> rather than a low-level keyboard hook, because a hook sees every keystroke and looks like a keylogger.</li>
+<li><strong>Silero VAD v5</strong> finds the pauses, at about 1 ms per 32 ms window on one thread.</li>
+<li><strong>Smart Turn v3.2</strong> decides whether a pause is the end of a thought. By default it can only extend the fixed 700 ms silence wait, up to two seconds, so a mid-sentence pause isn't cut off. An &quot;early&quot; mode would answer about 500 ms sooner, but on the tuning set it cut off far more short pauses. It runs in shadow, logging what it would have done, so real turns can settle the choice.</li>
+</ul>
+<p>Mic audio streams to the server in 80 ms chunks with a 300 ms preroll that includes the wake phrase.</p>
+<h2>On the server</h2>
+<p>Speech-to-text is faster-whisper large-v3-turbo on a GTX 1080 Ti. That card is Pascal, where float16 isn't fast and silently falls back to float32, so the code refuses fp16 and runs int8. The CTranslate2 version is pinned to the first release whose Linux wheel lists that GPU architecture explicitly. If the GPU load fails, for example because the language model holds the card, it falls back to a smaller model on the CPU. Recognition is segment-based rather than streaming, since the PC's VAD has already ended the utterance. A filter drops Whisper's classic silence hallucinations (&quot;thanks for watching&quot;) and strips the leading wake phrase. Models load only from local, hash-checked files.</p>
+<p>The reply comes from one agent turn in a voice mode: no thinking, at most 400 tokens, and a style prompt asking for one to three short spoken sentences with no lists, links or code. Text streams into a sentence chunker that releases the first clause early, and each chunk goes to text-to-speech. If the route needs tools or thinking, a pre-rendered filler like &quot;On it.&quot; plays first.</p>
+<h2>Where the voice gets rendered</h2>
+<p>The target is under 1.2 seconds from the end of speech to the first audio. My estimate for the server's CPU came out at roughly 1.25 to 1.85 seconds, and the measured cost on the server was about two seconds per sentence for Kokoro TTS. So when I'm at the desk, the server sends reply text sentence by sentence and the PC renders it. The live voice is now Kyutai's Pocket TTS on the PC's CPU. On my PC the first audio of a sentence arrived in 94 ms. Kokoro stays as a fallback that takes over for good if Pocket fails to load or fails on a sentence before any audio. If the PC can't render, the server sends audio instead. Every turn writes a latency row (STT, routing, first token, first audio) so p50 and p95 come from real turns, not estimates.</p>
+<h2>Barge-in</h2>
+<p>If I talk over Atlas, it stops. On the PC, the audio engine is a small state machine: while it's speaking, speech above a minimum length, the wake word or push-to-talk stops playback and opens a new utterance. On the server, a new utterance cancels the running turn. Cancelling closes the model's HTTP stream, so generation actually stops, and the turn returns a partial result marked as interrupted rather than raising. Atlas stores what was actually spoken plus &quot;(interrupted)&quot; in the history, so the model knows what I heard, not what it meant to say.</p>
+<p>There's no echo cancellation yet, which is the main limit. Voice barge-in is on only when the output is headphones or a headset. On speakers, Atlas would hear itself, so barge-in there needs the wake word or the hotkey.</p>
+    </div>
+  </article>
+  <p class="note-more no-print"><a href="/projects/atlas/">About Atlas</a> · <a href="/notes/">All notes</a></p>
+</main>
+<footer class="site-footer wrap no-print">
+  <p>Jacob Wynhof, Orlando, FL</p>
+  <p><a href="mailto:me@jacobw.dev">me@jacobw.dev</a> · <a href="https://github.com/therealfunnyfood" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/jacob-wynhof-01234528b" rel="noopener">LinkedIn</a> · <a href="https://github.com/therealfunnyfood/jacobw.dev" rel="noopener">Site source</a></p>
+</footer>
+</body>
+</html>

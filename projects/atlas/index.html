@@ -30,7 +30,13 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<nav class="crumbs wrap no-print" aria-label="Breadcrumb"><a href="/">Jacob Wynhof</a></nav>
+<nav class="site-nav wrap no-print" aria-label="Site">
+  <a href="/">Jacob Wynhof</a>
+  <ul>
+    <li><a href="/#projects">Projects</a></li>
+    <li><a href="/notes/">Notes</a></li>
+  </ul>
+</nav>
 <main id="main" class="wrap">
   <header class="intro">
     <h1>Atlas</h1>
@@ -88,6 +94,16 @@
     <h2>The server</h2>
     <div class="block-body prose">
       <p>The server is a headless Ubuntu Server 24.04 machine with a GTX 1080 Ti for the main models. It was installed from an unattended install USB that sets up key-only SSH. The code base is a set of Python packages, each with its own pytest suite.</p>
+    </div>
+  </section>
+
+  <section class="block no-print" aria-labelledby="notes">
+    <h2 id="notes">Notes</h2>
+    <div class="block-body">
+      <ul class="plain">
+        <li><a href="/notes/atlas-voice/">The Atlas voice pipeline</a><br><span class="meta">Atlas is a personal assistant that runs on a Linux server in my house, with a local language model on an older GPU.</span></li>
+        <li><a href="/notes/atlas-privacy/">Atlas privacy design</a><br><span class="meta">Atlas is a personal assistant on a server in my house.</span></li>
+      </ul>
     </div>
   </section>
 

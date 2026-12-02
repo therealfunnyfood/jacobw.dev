@@ -125,6 +125,7 @@
             ]
           }
         ],
+        "notes": ["orchestrator-design"],
         "links": [
           { "label": "Source on GitHub", "href": "https://github.com/therealfunnyfood/Orchestrator" },
           { "label": "Releases", "href": "https://github.com/therealfunnyfood/Orchestrator/releases" }
@@ -151,6 +152,7 @@
           ["Status", "In progress; the source is private"],
           ["Stack", "Python, pytest, SwiftUI, Ubuntu Server"]
         ],
+        "notes": ["atlas-voice", "atlas-privacy"],
         "links": [],
         "diagram": {
           "caption": "The main parts of Atlas and how they connect. The models run on the home server; the code allows a remote model only with redacted context and an approved payload.",
