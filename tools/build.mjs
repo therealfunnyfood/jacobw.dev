@@ -32,6 +32,11 @@ const isExternal = (href) => /^https?:\/\//.test(href);
 const link = (href, text, cls = "") =>
   `<a${cls ? ` class="${cls}"` : ""} href="${esc(href)}"${isExternal(href) ? ' rel="noopener"' : ""}>${text}</a>`;
 
+// Link whose address is printed after it on paper (see @media print in site.css).
+const shortUrl = (href) => (isExternal(href) ? href : site.url + href).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+const plink = (href, text) =>
+  `<a href="${esc(href)}" data-url="${esc(shortUrl(href))}"${isExternal(href) ? ' rel="noopener"' : ""}>${text}</a>`;
+
 const projectUrl = (p) => `/projects/${p.slug}/`;
 
 // ---------- layout ----------
@@ -77,7 +82,7 @@ ${footer()}
 }
 
 function footer() {
-  return `<footer class="site-footer wrap">
+  return `<footer class="site-footer wrap no-print">
   <p>${esc(person.name)}, ${esc(person.location)}</p>
   <p>${link(`mailto:${person.email}`, esc(person.email))} · ${link(person.github.url, "GitHub")} · ${link(person.linkedin.url, "LinkedIn")} · ${link(
     "https://github.com/therealfunnyfood/jacobw.dev",
@@ -88,9 +93,10 @@ function footer() {
 
 const contactLinks = () => `<ul class="actions" aria-label="Contact and résumé">
     <li>${link(`mailto:${person.email}`, esc(person.email))}</li>
-    <li>${link(person.github.url, "GitHub")}</li>
-    <li>${link(person.linkedin.url, "LinkedIn")}</li>
-    <li>${link(person.resume.href, `${esc(person.resume.label)} <span class="note">(${esc(person.resume.note)})</span>`)}</li>
+    <li>${plink(person.github.url, "GitHub")}</li>
+    <li>${plink(person.linkedin.url, "LinkedIn")}</li>
+    <li class="no-print">${link(person.resume.href, `${esc(person.resume.label)} <span class="note">(${esc(person.resume.note)})</span>`)}</li>
+    <li class="print-only">${esc(shortUrl("/"))}</li>
   </ul>`;
 
 // ---------- home ----------
@@ -127,7 +133,7 @@ function home() {
 
   const projects = data.projects
     .map((p) => {
-      const title = p.page ? link(projectUrl(p), esc(p.name)) : p.repo ? link(p.repo, esc(p.name)) : esc(p.name);
+      const title = p.page ? plink(projectUrl(p), esc(p.name)) : p.repo ? plink(p.repo, esc(p.name)) : esc(p.name);
       const more = [];
       if (p.repo) more.push(link(p.repo, "Source on GitHub"));
       return `<article class="entry">
@@ -138,7 +144,7 @@ function home() {
         <p class="sub">${esc(p.kind)}</p>
         ${p.summary.map((x) => `<p>${inline(x)}</p>`).join("\n        ")}
         <p class="meta">${p.tech.map(esc).join(", ")}</p>${
-          more.length ? `\n        <ul class="actions small">${more.map((m) => `<li>${m}</li>`).join("")}</ul>` : ""
+          more.length ? `\n        <ul class="actions small no-print">${more.map((m) => `<li>${m}</li>`).join("")}</ul>` : ""
         }
       </article>`;
     })
@@ -146,7 +152,7 @@ function home() {
 
   const smaller = data.smallerProjects
     .map(
-      (s) => `<li>${link(s.href, esc(s.name))} <span class="meta">${esc(s.tech)}</span>${s.summary ? `<br>${esc(s.summary)}` : ""}</li>`
+      (s) => `<li>${plink(s.href, esc(s.name))} <span class="meta">${esc(s.tech)}</span>${s.summary ? `<br>${esc(s.summary)}` : ""}</li>`
     )
     .join("\n          ");
 
@@ -211,7 +217,7 @@ function home() {
     </div>
   </section>
 
-  <section class="block" aria-labelledby="contact">
+  <section class="block no-print" aria-labelledby="contact">
     <h2 id="contact">Contact</h2>
     <div class="block-body">
       <p>${esc(data.contact.text)}</p>
@@ -260,20 +266,26 @@ function projectPage(p) {
   </section>`
     )
     .join("\n\n  ");
-  const body = `<nav class="crumbs wrap" aria-label="Breadcrumb">${link("/", esc(person.name))}</nav>
+  const links = pg.links.length
+    ? `
+    <ul class="actions">${pg.links.map((l) => `<li>${plink(l.href, esc(l.label))}</li>`).join("")}</ul>`
+    : "";
+  const diagram = pg.diagram ? `
+
+  ${diagramBlock(pg.diagram)}` : "";
+  const body = `<nav class="crumbs wrap no-print" aria-label="Breadcrumb">${link("/", esc(person.name))}</nav>
 <main id="main" class="wrap">
   <header class="intro">
     <h1>${esc(pg.title)}</h1>
     <p class="tagline">${inline(pg.lede)}</p>
     <dl class="facts">
         ${facts}
-    </dl>
-    <ul class="actions">${pg.links.map((l) => `<li>${link(l.href, esc(l.label))}</li>`).join("")}</ul>
-  </header>
+    </dl>${links}
+  </header>${diagram}
 
   ${sections}
 
-  <section class="block">
+  <section class="block no-print">
     <h2>More</h2>
     <div class="block-body">
       <p>${link("/#projects", "Other projects")} · ${link("/", `About ${esc(person.name)}`)}</p>
@@ -285,10 +297,35 @@ function projectPage(p) {
     "@type": "SoftwareSourceCode",
     name: p.name,
     description: pg.description,
-    codeRepository: p.repo,
+    codeRepository: p.repo || undefined,
     author: { "@type": "Person", name: person.name, url: site.url + "/" },
   };
   return page({ path: projectUrl(p), title: `${pg.title}, a project by ${person.name}`, description: pg.description, body, jsonLd, ogType: "article" });
+}
+
+// Architecture diagram as semantic HTML: an ordered list of tiers, top to bottom.
+// A tier is either a row of components or a labelled connection to the next tier.
+function diagramBlock(d) {
+  const rows = d.rows
+    .map((r) => {
+      if (r.via) return `<li class="dia-via dia-${r.dir || "down"}"><p>${inline(r.via)}</p></li>`;
+      const nodes = r.nodes
+        .map(([name, detail]) => `<li><p class="dia-name">${esc(name)}</p>${detail ? `<p class="dia-detail">${inline(detail)}</p>` : ""}</li>`)
+        .join("");
+      return `<li class="dia-tier"><p class="dia-place">${esc(r.place)}</p><ul class="dia-nodes">${nodes}</ul></li>`;
+    })
+    .join("\n        ");
+  return `<section class="block" aria-labelledby="architecture">
+    <h2 id="architecture">Architecture</h2>
+    <div class="block-body">
+      <figure class="diagram">
+        <ol class="dia" aria-describedby="dia-caption">
+        ${rows}
+        </ol>
+        <figcaption id="dia-caption">${inline(d.caption)}</figcaption>
+      </figure>
+    </div>
+  </section>`;
 }
 
 function notFound() {

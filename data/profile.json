@@ -72,6 +72,30 @@
           ["Stack", "Rust (Tokio, Axum), WebView2, JavaScript/CSS"],
           ["Release", "MIT-licensed, with a Windows installer"]
         ],
+        "diagram": {
+          "caption": "How a request moves through Orchestrator, from the window down to Claude. Everything above the last tier runs on your PC, in one executable.",
+          "rows": [
+            { "place": "Window", "nodes": [
+              ["Interface", "HTML, JavaScript and CSS compiled into the exe, shown in WebView2"],
+              ["Tray icon", "closing the window keeps everything running"]
+            ] },
+            { "via": "WebSocket for live updates and a JSON API, with a random token per launch", "dir": "both" },
+            { "place": "Local server on 127.0.0.1", "nodes": [
+              ["Web server", "Axum on Tokio; checks the Host header and the token on every call"],
+              ["App core", "threads, message queues, the orchestrator for each workspace, the plan/API mix"],
+              ["Runner", "starts each turn and reads its streamed output"]
+            ] },
+            { "via": "Each turn runs `claude -p --output-format stream-json`; sessions call back over MCP (streamable HTTP) for task lists, questions, media and, for the lead agent, thread tools", "dir": "both" },
+            { "place": "Claude Code sessions in your project folder", "nodes": [
+              ["Lead agent", "plans the work, starts threads and reviews their results"],
+              ["Threads", "several at once, each a full Claude Code session with your login, settings and rules"]
+            ] },
+            { "via": "Through Claude Code, per turn: your Claude plan or API credits", "dir": "down" },
+            { "place": "Anthropic", "nodes": [
+              ["Claude models", "Haiku, Sonnet or Opus, chosen per thread"]
+            ] }
+          ]
+        },
         "sections": [
           {
             "heading": "How it works",
@@ -118,7 +142,70 @@
         "Set up an unattended Ubuntu Server 24.04 install USB with key-only SSH; Python code base with a pytest test suite."
       ],
       "repo": null,
-      "page": null
+      "page": {
+        "title": "Atlas",
+        "description": "Atlas is a self-hosted personal AI assistant, in progress: local models on a home Linux server, a Windows companion for voice and PC control, and a SwiftUI iPhone app. Built by Jacob Wynhof with AI assistance.",
+        "lede": "A self-hosted personal AI assistant, still in progress. The agent runs on a home Linux server with local models. A Windows companion lets it listen, speak and control the PC, and a SwiftUI app lets you talk to it from an iPhone.",
+        "facts": [
+          ["Built with", "AI-assisted development: designed and directed by Jacob Wynhof"],
+          ["Status", "In progress; the source is private"],
+          ["Stack", "Python, pytest, SwiftUI, Ubuntu Server"]
+        ],
+        "links": [],
+        "diagram": {
+          "caption": "The main parts of Atlas and how they connect. The models run on the home server; a remote model is used only with redacted context and an approved payload.",
+          "rows": [
+            { "place": "Clients", "nodes": [
+              ["iPhone app", "SwiftUI: chat, reminders, push-to-talk, Face ID approvals"],
+              ["Windows companion", "wake word, microphone and speaker; controls windows, apps and media"],
+              ["Telegram", "a bot that answers only its owner"]
+            ] },
+            { "via": "The app and the companion connect over WebSocket; the PC always dials out, over an encrypted channel", "dir": "both" },
+            { "place": "Home server, Ubuntu Server 24.04", "nodes": [
+              ["Agent harness", "a small custom agent loop with typed tools, a policy floor, an approval queue and a scheduler for reminders"],
+              ["Voice", "speech to text with faster-whisper, then replies spoken back sentence by sentence"],
+              ["Memory", "Markdown notes in an Obsidian vault, with keyword and vector search"]
+            ] },
+            { "via": "OpenAI-compatible API on the same machine", "dir": "both" },
+            { "place": "Local models on the server’s GPU", "nodes": [
+              ["llama.cpp through llama-swap", "a main chat model, a small router model, and embedding and reranker models for memory search"]
+            ] },
+            { "via": "Optional: redacted context only, after approval", "dir": "down" },
+            { "place": "Remote model", "nodes": [
+              ["OpenRouter", "for requests the local models can’t handle"]
+            ] }
+          ]
+        },
+        "sections": [
+          {
+            "heading": "The agent",
+            "paragraphs": [
+              "The harness is a thin agent loop written for Atlas rather than taken from a framework. Each request goes first to a small router model that picks a mode and a group of tools; the main model then works through tool calls, and every call is validated against a typed schema before it runs.",
+              "Rules in code decide whether a tool call may run, must be blocked, or needs the owner’s OK. Approvals go to a queue and are answered in Telegram or the iPhone app, where Approve and Deny both ask for Face ID. Every decision is written to an audit log in which each entry is hash-chained to the one before."
+            ]
+          },
+          {
+            "heading": "Voice and the PC",
+            "paragraphs": [
+              "The Windows companion listens for a wake word with openWakeWord and detects the end of speech with Silero VAD, then sends the audio to the server. The server transcribes it with faster-whisper, runs one agent turn in a short spoken style and streams the reply back as speech a sentence at a time. Talking over it stops the reply.",
+              "The same companion carries out PC actions: windows, apps and media. The server can’t open a connection to the PC; the companion dials out, and it checks every action again against its own local rules before running it."
+            ]
+          },
+          {
+            "heading": "Memory and privacy",
+            "paragraphs": [
+              "Memory is a vault of plain Markdown notes that can be opened in Obsidian. A SQLite index combines full-text and vector search over the notes, and a single writer records each change as a git commit.",
+              "Before anything goes to a remote model, a redaction step replaces secrets, personal data and known names with placeholders and puts the originals back in the answer. If redaction can’t be guaranteed, nothing is sent."
+            ]
+          },
+          {
+            "heading": "The server",
+            "paragraphs": [
+              "The server is a headless Ubuntu Server 24.04 machine with a GTX 1080 Ti for the models. It was installed from an unattended install USB that sets up key-only SSH. The code base is a set of Python packages, each with its own pytest suite."
+            ]
+          }
+        ]
+      }
     },
     {
       "slug": "jacobw-dev",

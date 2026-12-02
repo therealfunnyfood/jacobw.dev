@@ -30,7 +30,7 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<nav class="crumbs wrap" aria-label="Breadcrumb"><a href="/">Jacob Wynhof</a></nav>
+<nav class="crumbs wrap no-print" aria-label="Breadcrumb"><a href="/">Jacob Wynhof</a></nav>
 <main id="main" class="wrap">
   <header class="intro">
     <h1>Orchestrator</h1>
@@ -41,8 +41,26 @@
         <div><dt>Stack</dt><dd>Rust (Tokio, Axum), WebView2, JavaScript/CSS</dd></div>
         <div><dt>Release</dt><dd>MIT-licensed, with a Windows installer</dd></div>
     </dl>
-    <ul class="actions"><li><a href="https://github.com/therealfunnyfood/Orchestrator" rel="noopener">Source on GitHub</a></li><li><a href="https://github.com/therealfunnyfood/Orchestrator/releases" rel="noopener">Releases</a></li></ul>
+    <ul class="actions"><li><a href="https://github.com/therealfunnyfood/Orchestrator" data-url="github.com/therealfunnyfood/Orchestrator" rel="noopener">Source on GitHub</a></li><li><a href="https://github.com/therealfunnyfood/Orchestrator/releases" data-url="github.com/therealfunnyfood/Orchestrator/releases" rel="noopener">Releases</a></li></ul>
   </header>
+
+  <section class="block" aria-labelledby="architecture">
+    <h2 id="architecture">Architecture</h2>
+    <div class="block-body">
+      <figure class="diagram">
+        <ol class="dia" aria-describedby="dia-caption">
+        <li class="dia-tier"><p class="dia-place">Window</p><ul class="dia-nodes"><li><p class="dia-name">Interface</p><p class="dia-detail">HTML, JavaScript and CSS compiled into the exe, shown in WebView2</p></li><li><p class="dia-name">Tray icon</p><p class="dia-detail">closing the window keeps everything running</p></li></ul></li>
+        <li class="dia-via dia-both"><p>WebSocket for live updates and a JSON API, with a random token per launch</p></li>
+        <li class="dia-tier"><p class="dia-place">Local server on 127.0.0.1</p><ul class="dia-nodes"><li><p class="dia-name">Web server</p><p class="dia-detail">Axum on Tokio; checks the Host header and the token on every call</p></li><li><p class="dia-name">App core</p><p class="dia-detail">threads, message queues, the orchestrator for each workspace, the plan/API mix</p></li><li><p class="dia-name">Runner</p><p class="dia-detail">starts each turn and reads its streamed output</p></li></ul></li>
+        <li class="dia-via dia-both"><p>Each turn runs <code>claude -p --output-format stream-json</code>; sessions call back over MCP (streamable HTTP) for task lists, questions, media and, for the lead agent, thread tools</p></li>
+        <li class="dia-tier"><p class="dia-place">Claude Code sessions in your project folder</p><ul class="dia-nodes"><li><p class="dia-name">Lead agent</p><p class="dia-detail">plans the work, starts threads and reviews their results</p></li><li><p class="dia-name">Threads</p><p class="dia-detail">several at once, each a full Claude Code session with your login, settings and rules</p></li></ul></li>
+        <li class="dia-via dia-down"><p>Through Claude Code, per turn: your Claude plan or API credits</p></li>
+        <li class="dia-tier"><p class="dia-place">Anthropic</p><ul class="dia-nodes"><li><p class="dia-name">Claude models</p><p class="dia-detail">Haiku, Sonnet or Opus, chosen per thread</p></li></ul></li>
+        </ol>
+        <figcaption id="dia-caption">How a request moves through Orchestrator, from the window down to Claude. Everything above the last tier runs on your PC, in one executable.</figcaption>
+      </figure>
+    </div>
+  </section>
 
   <section class="block">
     <h2>How it works</h2>
@@ -75,14 +93,14 @@
     </div>
   </section>
 
-  <section class="block">
+  <section class="block no-print">
     <h2>More</h2>
     <div class="block-body">
       <p><a href="/#projects">Other projects</a> · <a href="/">About Jacob Wynhof</a></p>
     </div>
   </section>
 </main>
-<footer class="site-footer wrap">
+<footer class="site-footer wrap no-print">
   <p>Jacob Wynhof, Orlando, FL</p>
   <p><a href="mailto:me@jacobw.dev">me@jacobw.dev</a> · <a href="https://github.com/therealfunnyfood" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/jacob-wynhof-01234528b" rel="noopener">LinkedIn</a> · <a href="https://github.com/therealfunnyfood/jacobw.dev" rel="noopener">Site source</a></p>
 </footer>

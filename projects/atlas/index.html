@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas, a project by Jacob Wynhof</title>
+<meta name="description" content="Atlas is a self-hosted personal AI assistant, in progress: local models on a home Linux server, a Windows companion for voice and PC control, and a SwiftUI iPhone app. Built by Jacob Wynhof with AI assistance.">
+<link rel="canonical" href="https://jacobw.dev/projects/atlas/">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/plex-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Jacob Wynhof">
+<meta property="og:title" content="Atlas, a project by Jacob Wynhof">
+<meta property="og:description" content="Atlas is a self-hosted personal AI assistant, in progress: local models on a home Linux server, a Windows companion for voice and PC control, and a SwiftUI iPhone app. Built by Jacob Wynhof with AI assistance.">
+<meta property="og:url" content="https://jacobw.dev/projects/atlas/">
+<meta property="og:image" content="https://jacobw.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Jacob Wynhof: Computer science student in Orlando. Returning software engineering intern on Lockheed Martin’s Red Team.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Atlas, a project by Jacob Wynhof">
+<meta name="twitter:description" content="Atlas is a self-hosted personal AI assistant, in progress: local models on a home Linux server, a Windows companion for voice and PC control, and a SwiftUI iPhone app. Built by Jacob Wynhof with AI assistance.">
+<meta name="twitter:image" content="https://jacobw.dev/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Atlas","description":"Atlas is a self-hosted personal AI assistant, in progress: local models on a home Linux server, a Windows companion for voice and PC control, and a SwiftUI iPhone app. Built by Jacob Wynhof with AI assistance.","author":{"@type":"Person","name":"Jacob Wynhof","url":"https://jacobw.dev/"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="crumbs wrap no-print" aria-label="Breadcrumb"><a href="/">Jacob Wynhof</a></nav>
+<main id="main" class="wrap">
+  <header class="intro">
+    <h1>Atlas</h1>
+    <p class="tagline">A self-hosted personal AI assistant, still in progress. The agent runs on a home Linux server with local models. A Windows companion lets it listen, speak and control the PC, and a SwiftUI app lets you talk to it from an iPhone.</p>
+    <dl class="facts">
+        <div><dt>Built with</dt><dd>AI-assisted development: designed and directed by Jacob Wynhof</dd></div>
+        <div><dt>Status</dt><dd>In progress; the source is private</dd></div>
+        <div><dt>Stack</dt><dd>Python, pytest, SwiftUI, Ubuntu Server</dd></div>
+    </dl>
+  </header>
+
+  <section class="block" aria-labelledby="architecture">
+    <h2 id="architecture">Architecture</h2>
+    <div class="block-body">
+      <figure class="diagram">
+        <ol class="dia" aria-describedby="dia-caption">
+        <li class="dia-tier"><p class="dia-place">Clients</p><ul class="dia-nodes"><li><p class="dia-name">iPhone app</p><p class="dia-detail">SwiftUI: chat, reminders, push-to-talk, Face ID approvals</p></li><li><p class="dia-name">Windows companion</p><p class="dia-detail">wake word, microphone and speaker; controls windows, apps and media</p></li><li><p class="dia-name">Telegram</p><p class="dia-detail">a bot that answers only its owner</p></li></ul></li>
+        <li class="dia-via dia-both"><p>The app and the companion connect over WebSocket; the PC always dials out, over an encrypted channel</p></li>
+        <li class="dia-tier"><p class="dia-place">Home server, Ubuntu Server 24.04</p><ul class="dia-nodes"><li><p class="dia-name">Agent harness</p><p class="dia-detail">a small custom agent loop with typed tools, a policy floor, an approval queue and a scheduler for reminders</p></li><li><p class="dia-name">Voice</p><p class="dia-detail">speech to text with faster-whisper, then replies spoken back sentence by sentence</p></li><li><p class="dia-name">Memory</p><p class="dia-detail">Markdown notes in an Obsidian vault, with keyword and vector search</p></li></ul></li>
+        <li class="dia-via dia-both"><p>OpenAI-compatible API on the same machine</p></li>
+        <li class="dia-tier"><p class="dia-place">Local models on the server’s GPU</p><ul class="dia-nodes"><li><p class="dia-name">llama.cpp through llama-swap</p><p class="dia-detail">a main chat model, a small router model, and embedding and reranker models for memory search</p></li></ul></li>
+        <li class="dia-via dia-down"><p>Optional: redacted context only, after approval</p></li>
+        <li class="dia-tier"><p class="dia-place">Remote model</p><ul class="dia-nodes"><li><p class="dia-name">OpenRouter</p><p class="dia-detail">for requests the local models can’t handle</p></li></ul></li>
+        </ol>
+        <figcaption id="dia-caption">The main parts of Atlas and how they connect. The models run on the home server; a remote model is used only with redacted context and an approved payload.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>The agent</h2>
+    <div class="block-body prose">
+      <p>The harness is a thin agent loop written for Atlas rather than taken from a framework. Each request goes first to a small router model that picks a mode and a group of tools; the main model then works through tool calls, and every call is validated against a typed schema before it runs.</p>
+      <p>Rules in code decide whether a tool call may run, must be blocked, or needs the owner’s OK. Approvals go to a queue and are answered in Telegram or the iPhone app, where Approve and Deny both ask for Face ID. Every decision is written to an audit log in which each entry is hash-chained to the one before.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Voice and the PC</h2>
+    <div class="block-body prose">
+      <p>The Windows companion listens for a wake word with openWakeWord and detects the end of speech with Silero VAD, then sends the audio to the server. The server transcribes it with faster-whisper, runs one agent turn in a short spoken style and streams the reply back as speech a sentence at a time. Talking over it stops the reply.</p>
+      <p>The same companion carries out PC actions: windows, apps and media. The server can’t open a connection to the PC; the companion dials out, and it checks every action again against its own local rules before running it.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Memory and privacy</h2>
+    <div class="block-body prose">
+      <p>Memory is a vault of plain Markdown notes that can be opened in Obsidian. A SQLite index combines full-text and vector search over the notes, and a single writer records each change as a git commit.</p>
+      <p>Before anything goes to a remote model, a redaction step replaces secrets, personal data and known names with placeholders and puts the originals back in the answer. If redaction can’t be guaranteed, nothing is sent.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>The server</h2>
+    <div class="block-body prose">
+      <p>The server is a headless Ubuntu Server 24.04 machine with a GTX 1080 Ti for the models. It was installed from an unattended install USB that sets up key-only SSH. The code base is a set of Python packages, each with its own pytest suite.</p>
+    </div>
+  </section>
+
+  <section class="block no-print">
+    <h2>More</h2>
+    <div class="block-body">
+      <p><a href="/#projects">Other projects</a> · <a href="/">About Jacob Wynhof</a></p>
+    </div>
+  </section>
+</main>
+<footer class="site-footer wrap no-print">
+  <p>Jacob Wynhof, Orlando, FL</p>
+  <p><a href="mailto:me@jacobw.dev">me@jacobw.dev</a> · <a href="https://github.com/therealfunnyfood" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/jacob-wynhof-01234528b" rel="noopener">LinkedIn</a> · <a href="https://github.com/therealfunnyfood/jacobw.dev" rel="noopener">Site source</a></p>
+</footer>
+</body>
+</html>

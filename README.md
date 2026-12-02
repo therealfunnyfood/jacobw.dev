@@ -20,7 +20,11 @@ node tools/build.mjs --check   # exit 1 if any committed file differs from a fre
 
 Run `--check` before committing (or in CI) so that the data and the HTML can't drift apart. The script needs Node 18 or newer and has no dependencies, so there's nothing to install.
 
-To add a project page, give the project a `page` object (see `orchestrator` in the JSON). The build creates `/projects/<slug>/`, links the project title to it and adds it to the sitemap.
+To add a project page, give the project a `page` object (see `orchestrator` in the JSON). The build creates `/projects/<slug>/`, links the project title to it and adds it to the sitemap. A `diagram` object in the page adds an Architecture section: `rows` alternate between tiers (`place` plus `nodes` as `[name, detail]` pairs) and connectors (`via` text, `dir` of `down` or `both`).
+
+## Print
+
+`css/site.css` ends with a print stylesheet: printing a page (or saving it as PDF) gives a black-on-white résumé layout on Letter paper, without the site chrome. Links built with `plink()` in `tools/build.mjs` carry a `data-url`, and print shows that address after the link text. Keep the home page to one printed page: check with headless Chrome's print-to-PDF after content changes.
 
 Text in the JSON is plain text. The only markup is `` `code` ``, which renders as `<code>`.
 
