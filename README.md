@@ -78,7 +78,7 @@ Static personal site (`index.html` and pages) plus the public résumé PDF.
 ## Rebuild the public résumé PDF
 
 ```
-python tools/resume/build_public_resume.py C:\Users\jacob\job-search\profile\resume-2026-12.md [--profile path\to\profile.json]
+python tools/resume/build_public_resume.py C:\Users\jacob\job-search\profile\resume-2026-12.md [--profile data/profile.json]
 ```
 
 Writes `Jacob_Wynhof_Resume.pdf` at the repo root. The .md is the source of truth and is only read.
