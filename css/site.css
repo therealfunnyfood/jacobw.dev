@@ -190,7 +190,7 @@ code {
 .skills, .facts { margin: 0; }
 .skills > div, .facts > div {
   display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
+  grid-template-columns: 11rem minmax(0, 1fr);
   column-gap: 1.5rem;
 }
 .skills > div + div { margin-top: 0.625rem; }

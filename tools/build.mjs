@@ -37,7 +37,7 @@ const projectUrl = (p) => `/projects/${p.slug}/`;
 // ---------- layout ----------
 function page({ path, title, description, body, jsonLd, ogType = "website" }) {
   const url = site.url + path;
-  const ld = jsonLd ? `\n<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : "";
+  const ld = jsonLd ? `\n<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>` : "";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -79,7 +79,7 @@ ${footer()}
 function footer() {
   return `<footer class="site-footer wrap">
   <p>${esc(person.name)}, ${esc(person.location)}</p>
-  <p>${link(`mailto:${person.email}`, esc(person.email))} · ${link(person.github.url, "GitHub")} · ${link(
+  <p>${link(`mailto:${person.email}`, esc(person.email))} · ${link(person.github.url, "GitHub")} · ${link(person.linkedin.url, "LinkedIn")} · ${link(
     "https://github.com/therealfunnyfood/jacobw.dev",
     "Site source"
   )}</p>
@@ -89,6 +89,7 @@ function footer() {
 const contactLinks = () => `<ul class="actions" aria-label="Contact and résumé">
     <li>${link(`mailto:${person.email}`, esc(person.email))}</li>
     <li>${link(person.github.url, "GitHub")}</li>
+    <li>${link(person.linkedin.url, "LinkedIn")}</li>
     <li>${link(person.resume.href, `${esc(person.resume.label)} <span class="note">(${esc(person.resume.note)})</span>`)}</li>
   </ul>`;
 
@@ -101,7 +102,8 @@ function home() {
           <h3>${esc(e.org)}</h3>
           <p class="meta">${range(e.start, e.end)}</p>
         </header>
-        <p class="sub">${esc(e.role)} · ${esc(e.location)}</p>
+        <p class="sub">${esc(e.role)} · ${esc(e.location)}</p>${e.note ? `
+        <p>${esc(e.note)}</p>` : ""}
         <ul class="points">
           ${e.points.map((p) => `<li>${inline(p)}</li>`).join("\n          ")}
         </ul>
@@ -117,8 +119,8 @@ function home() {
           <p class="meta">${esc(e.location)}</p>
         </header>
         <p class="sub">${esc(e.credential)}</p>
-        <p>${esc(e.note)}</p>
-        <p class="meta">Coursework: ${e.coursework.map(esc).join(", ")}</p>
+        <p>${esc(e.note)}</p>${e.coursework ? `
+        <p class="meta">Coursework: ${e.coursework.map(esc).join(", ")}</p>` : ""}
       </article>`
     )
     .join("\n      ");
@@ -133,7 +135,8 @@ function home() {
           <h3>${title}</h3>
           <p class="meta">${esc(p.year)}</p>
         </header>
-        <p>${inline(p.summary)}</p>
+        <p class="sub">${esc(p.kind)}</p>
+        ${p.summary.map((x) => `<p>${inline(x)}</p>`).join("\n        ")}
         <p class="meta">${p.tech.map(esc).join(", ")}</p>${
           more.length ? `\n        <ul class="actions small">${more.map((m) => `<li>${m}</li>`).join("")}</ul>` : ""
         }
@@ -143,9 +146,13 @@ function home() {
 
   const smaller = data.smallerProjects
     .map(
-      (s) => `<li>${link(s.href, esc(s.name))} <span class="meta">${esc(s.tech)}</span><br>${esc(s.summary)}</li>`
+      (s) => `<li>${link(s.href, esc(s.name))} <span class="meta">${esc(s.tech)}</span>${s.summary ? `<br>${esc(s.summary)}` : ""}</li>`
     )
     .join("\n          ");
+
+  const competitions = data.competitions
+    .map((c) => `<div><dt>${esc(c.label)}</dt><dd>${esc(c.text)}</dd></div>`)
+    .join("\n        ");
 
   const skills = data.skills
     .map((g) => `<div><dt>${esc(g.label)}</dt><dd>${g.items.map(esc).join(", ")}</dd></div>`)
@@ -171,7 +178,7 @@ function home() {
     <div class="block-body">
       ${projects}
       <article class="entry">
-        <h3 class="minor">Older and smaller, on GitHub</h3>
+        <h3 class="minor">Other projects on GitHub</h3>
         <ul class="plain">
           ${smaller}
         </ul>
@@ -183,6 +190,15 @@ function home() {
     <h2 id="education">Education</h2>
     <div class="block-body">
       ${edu}
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="competitions">
+    <h2 id="competitions">Competitions</h2>
+    <div class="block-body">
+      <dl class="skills">
+        ${competitions}
+      </dl>
     </div>
   </section>
 
@@ -214,15 +230,15 @@ function home() {
     image: `${site.url}/assets/og.png`,
     jobTitle: current ? current.role : undefined,
     worksFor: current ? { "@type": "Organization", name: current.org } : undefined,
-    alumniOf: data.education.map((e) => ({ "@type": "CollegeOrUniversity", name: e.school })),
+    affiliation: data.education.filter((e) => e.current).map((e) => ({ "@type": "CollegeOrUniversity", name: e.school })),
     address: { "@type": "PostalAddress", addressLocality: "Orlando", addressRegion: "FL", addressCountry: "US" },
     knowsAbout: data.skills.flatMap((g) => g.items),
-    sameAs: [person.github.url],
+    sameAs: [person.github.url, person.linkedin.url],
   };
 
   return page({
     path: "/",
-    title: `${person.name}, software engineering intern`,
+    title: `${person.name}, computer science student in Orlando`,
     description: site.description,
     body,
     jsonLd,
@@ -270,7 +286,6 @@ function projectPage(p) {
     name: p.name,
     description: pg.description,
     codeRepository: p.repo,
-    programmingLanguage: p.tech.slice(0, 2),
     author: { "@type": "Person", name: person.name, url: site.url + "/" },
   };
   return page({ path: projectUrl(p), title: `${pg.title}, a project by ${person.name}`, description: pg.description, body, jsonLd, ogType: "article" });
@@ -287,7 +302,7 @@ function notFound() {
   return page({ path: "/404", title: `Page not found · ${person.name}`, description: site.description, body }).replace(
     `<link rel="canonical" href="${site.url}/404">\n`,
     `<meta name="robots" content="noindex">\n`
-  );
+  ).replace(`<meta property="og:url" content="${site.url}/404">\n`, "");
 }
 
 // ---------- outputs ----------

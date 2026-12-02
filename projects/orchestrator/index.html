@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orchestrator, a project by Jacob Wynhof</title>
-<meta name="description" content="Orchestrator is a Windows desktop app by Jacob Wynhof that runs several Claude Code agents on one project, coordinated by a lead agent.">
+<meta name="description" content="Orchestrator is a Windows desktop app that runs several Claude Code agents on one project, coordinated by a lead agent. Built by Jacob Wynhof with Claude Code.">
 <link rel="canonical" href="https://jacobw.dev/projects/orchestrator/">
 <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
@@ -16,17 +16,17 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Jacob Wynhof">
 <meta property="og:title" content="Orchestrator, a project by Jacob Wynhof">
-<meta property="og:description" content="Orchestrator is a Windows desktop app by Jacob Wynhof that runs several Claude Code agents on one project, coordinated by a lead agent.">
+<meta property="og:description" content="Orchestrator is a Windows desktop app that runs several Claude Code agents on one project, coordinated by a lead agent. Built by Jacob Wynhof with Claude Code.">
 <meta property="og:url" content="https://jacobw.dev/projects/orchestrator/">
 <meta property="og:image" content="https://jacobw.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Jacob Wynhof: Software engineering intern on the Red Team at Lockheed Martin. Computer science student in Orlando.">
+<meta property="og:image:alt" content="Jacob Wynhof: Computer science student in Orlando. Returning software engineering intern on Lockheed Martin’s Red Team.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Orchestrator, a project by Jacob Wynhof">
-<meta name="twitter:description" content="Orchestrator is a Windows desktop app by Jacob Wynhof that runs several Claude Code agents on one project, coordinated by a lead agent.">
+<meta name="twitter:description" content="Orchestrator is a Windows desktop app that runs several Claude Code agents on one project, coordinated by a lead agent. Built by Jacob Wynhof with Claude Code.">
 <meta name="twitter:image" content="https://jacobw.dev/assets/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Orchestrator","description":"Orchestrator is a Windows desktop app by Jacob Wynhof that runs several Claude Code agents on one project, coordinated by a lead agent.","codeRepository":"https://github.com/therealfunnyfood/Orchestrator","programmingLanguage":["Rust","JavaScript"],"author":{"@type":"Person","name":"Jacob Wynhof","url":"https://jacobw.dev/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Orchestrator","description":"Orchestrator is a Windows desktop app that runs several Claude Code agents on one project, coordinated by a lead agent. Built by Jacob Wynhof with Claude Code.","codeRepository":"https://github.com/therealfunnyfood/Orchestrator","author":{"@type":"Person","name":"Jacob Wynhof","url":"https://jacobw.dev/"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -36,10 +36,10 @@
     <h1>Orchestrator</h1>
     <p class="tagline">A Windows desktop app for running a team of Claude Code agents on one project. You give the work to a lead agent; it breaks the work into tasks and hands each one to a thread, a full Claude Code session working in your project folder. Several threads run at once.</p>
     <dl class="facts">
-        <div><dt>Platform</dt><dd>Windows 10 and 11, desktop app with a WebView2 interface</dd></div>
-        <div><dt>Language</dt><dd>Rust, with the interface in HTML, CSS and JavaScript</dd></div>
-        <div><dt>Status</dt><dd>Released, with a Windows installer on GitHub</dd></div>
-        <div><dt>License</dt><dd>MIT</dd></div>
+        <div><dt>Built with</dt><dd>Claude Code (AI-assisted development): designed, directed and shipped by Jacob Wynhof</dd></div>
+        <div><dt>Platform</dt><dd>Windows 10 and 11</dd></div>
+        <div><dt>Stack</dt><dd>Rust (Tokio, Axum), WebView2, JavaScript/CSS</dd></div>
+        <div><dt>Release</dt><dd>MIT-licensed, with a Windows installer</dd></div>
     </dl>
     <ul class="actions"><li><a href="https://github.com/therealfunnyfood/Orchestrator" rel="noopener">Source on GitHub</a></li><li><a href="https://github.com/therealfunnyfood/Orchestrator/releases" rel="noopener">Releases</a></li></ul>
   </header>
@@ -64,7 +64,7 @@
     <h2>Permissions and safety</h2>
     <div class="block-body prose">
       <p>Each project has a permission level, from full access down to plan only. Approval requests show up as cards in the chat, where you can allow, always allow or deny with a note.</p>
-      <p>Business workspaces add an approval queue: agents can only propose actions that reach the outside world, and only the person at the app window can approve them. An approval stores a hash of the payload and its attachments, so any change afterwards voids it. Every queue event goes into an audit log where each line is hash-chained to the one before. Secrets are encrypted with Windows DPAPI and redacted from transcripts and logs.</p>
+      <p>Business workspaces add an approval queue: agents can only propose actions that reach the outside world, and only you can approve them, from the app window or a paired phone with a signed approval. An approval stores a hash of the payload and its attachments, so any change afterwards voids it. Every queue event goes into an audit log where each line is hash-chained to the one before. Secrets are encrypted with Windows DPAPI and redacted from transcripts and logs.</p>
     </div>
   </section>
 
@@ -84,7 +84,7 @@
 </main>
 <footer class="site-footer wrap">
   <p>Jacob Wynhof, Orlando, FL</p>
-  <p><a href="mailto:me@jacobw.dev">me@jacobw.dev</a> · <a href="https://github.com/therealfunnyfood" rel="noopener">GitHub</a> · <a href="https://github.com/therealfunnyfood/jacobw.dev" rel="noopener">Site source</a></p>
+  <p><a href="mailto:me@jacobw.dev">me@jacobw.dev</a> · <a href="https://github.com/therealfunnyfood" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/jacob-wynhof-01234528b" rel="noopener">LinkedIn</a> · <a href="https://github.com/therealfunnyfood/jacobw.dev" rel="noopener">Site source</a></p>
 </footer>
 </body>
 </html>
