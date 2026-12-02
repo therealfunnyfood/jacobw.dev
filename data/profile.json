@@ -81,7 +81,7 @@
             ] },
             { "via": "WebSocket for live updates and a JSON API, with a random token per launch", "dir": "both" },
             { "place": "Local server on 127.0.0.1", "nodes": [
-              ["Web server", "Axum on Tokio; checks the Host header and the token on every call"],
+              ["Web server", "local web server; checks the Host header and the token on every call"],
               ["App core", "threads, message queues, the orchestrator for each workspace, the plan/API mix"],
               ["Runner", "starts each turn and reads its streamed output"]
             ] },
@@ -153,7 +153,7 @@
         ],
         "links": [],
         "diagram": {
-          "caption": "The main parts of Atlas and how they connect. The models run on the home server; a remote model is used only with redacted context and an approved payload.",
+          "caption": "The main parts of Atlas and how they connect. The models run on the home server; the code allows a remote model only with redacted context and an approved payload.",
           "rows": [
             { "place": "Clients", "nodes": [
               ["iPhone app", "SwiftUI: chat, reminders, push-to-talk, Face ID approvals"],
@@ -167,10 +167,10 @@
               ["Memory", "Markdown notes in an Obsidian vault, with keyword and vector search"]
             ] },
             { "via": "OpenAI-compatible API on the same machine", "dir": "both" },
-            { "place": "Local models on the server’s GPU", "nodes": [
-              ["llama.cpp through llama-swap", "a main chat model, a small router model, and embedding and reranker models for memory search"]
+            { "place": "Local models on the home server", "nodes": [
+              ["llama.cpp through llama-swap", "a main chat model, a small router model and a reranker on the GPU; an embedding model for memory search on the CPU"]
             ] },
-            { "via": "Optional: redacted context only, after approval", "dir": "down" },
+            { "via": "Designed as optional: redacted context only, after approval", "dir": "down" },
             { "place": "Remote model", "nodes": [
               ["OpenRouter", "for requests the local models can’t handle"]
             ] }
@@ -181,7 +181,7 @@
             "heading": "The agent",
             "paragraphs": [
               "The harness is a thin agent loop written for Atlas rather than taken from a framework. Each request goes first to a small router model that picks a mode and a group of tools; the main model then works through tool calls, and every call is validated against a typed schema before it runs.",
-              "Rules in code decide whether a tool call may run, must be blocked, or needs the owner’s OK. Approvals go to a queue and are answered in Telegram or the iPhone app, where Approve and Deny both ask for Face ID. Every decision is written to an audit log in which each entry is hash-chained to the one before."
+              "The approval path is built in code: rules decide whether a tool call may run, must be blocked, or needs the owner’s OK. Calls that need an OK go to a queue, to be answered in Telegram or the iPhone app, where Approve and Deny both ask for Face ID, and each decision is written to an audit log in which every entry is hash-chained to the one before."
             ]
           },
           {
@@ -195,13 +195,13 @@
             "heading": "Memory and privacy",
             "paragraphs": [
               "Memory is a vault of plain Markdown notes that can be opened in Obsidian. A SQLite index combines full-text and vector search over the notes, and a single writer records each change as a git commit.",
-              "Before anything goes to a remote model, a redaction step replaces secrets, personal data and known names with placeholders and puts the originals back in the answer. If redaction can’t be guaranteed, nothing is sent."
+              "A redaction step is also built for the remote-model path: it replaces secrets, personal data and known names with placeholders and puts the originals back in the answer. If redaction can’t be guaranteed, it sends nothing."
             ]
           },
           {
             "heading": "The server",
             "paragraphs": [
-              "The server is a headless Ubuntu Server 24.04 machine with a GTX 1080 Ti for the models. It was installed from an unattended install USB that sets up key-only SSH. The code base is a set of Python packages, each with its own pytest suite."
+              "The server is a headless Ubuntu Server 24.04 machine with a GTX 1080 Ti for the main models. It was installed from an unattended install USB that sets up key-only SSH. The code base is a set of Python packages, each with its own pytest suite."
             ]
           }
         ]
