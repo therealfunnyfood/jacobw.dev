@@ -1,0 +1,119 @@
+"""Build the public one-page resume PDF (Jacob_Wynhof_Resume.pdf) from job-search's resume markdown.
+
+Usage: python tools/resume/build_public_resume.py <resume-YYYY-MM.md> [--profile profile.json] [--out Jacob_Wynhof_Resume.pdf]
+
+Steps: strip phone + ZIP -> render HTML with the copied build_resume.py -> headless Edge
+(below-normal priority, no window) -> guard (1 page, no phone/ZIP) -> drift check (warning only).
+Stdlib only. Exits non-zero if the guard fails.
+"""
+import argparse, json, os, re, shutil, subprocess, sys, tempfile, zlib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+EDGES = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+         r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"]
+PHONE = re.compile(r"(?<!\d)(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}(?!\d)")
+ZIP = re.compile(r"(?<![\d-])\d{5}(?:-\d{4})?(?![\d-])")
+
+
+def strip_private(md):
+    md = PHONE.sub("", md)
+    md = re.sub(r"(,\s*[A-Z]{2})\s+\d{5}(?:-\d{4})?\b", r"\1", md)  # "Orlando, FL 32828" -> "Orlando, FL"
+    md = re.sub(r"\|[ \t]*\|", "|", md)                                 # empty field left by phone
+    return re.sub(r"[ \t]+$", "", md, flags=re.M)
+
+
+def pdf_pages(data):
+    return len(re.findall(rb"/Type\s*/Page(?![s\w])", data))
+
+
+def pdf_text(pdf):
+    """pdftotext if present (Poppler); else None (caller falls back to the HTML)."""
+    exe = shutil.which("pdftotext")
+    if not exe:
+        return None
+    r = subprocess.run([exe, "-layout", "-enc", "UTF-8", str(pdf), "-"], capture_output=True)
+    return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+
+
+def html_text(path):
+    import html as h
+    t = re.sub(r"<style.*?</style>", "", Path(path).read_text(encoding="utf-8"), flags=re.S)
+    return h.unescape(re.sub(r"<[^>]+>", " ", t))
+
+
+def guard(pdf, html_path):
+    ok, notes = True, []
+    n = pdf_pages(Path(pdf).read_bytes())
+    notes.append(f"pages: {n}")
+    if n != 1:
+        ok = False
+    txt = pdf_text(pdf)
+    src = "PDF text (pdftotext)"
+    if txt is None:
+        src = "intermediate HTML (no PDF text extractor available)"
+        txt = html_text(html_path)
+    notes.append(f"text source: {src}")
+    for name, rx in (("phone", PHONE), ("zip", ZIP)):
+        m = rx.search(txt)
+        notes.append(f"{name} pattern: " + (f"FOUND '{m.group(0)}'" if m else "none"))
+        if m:
+            ok = False
+    if "\u2022" not in txt:
+        notes.append("bullets: no literal bullet found"); ok = False
+    return ok, notes
+
+
+def drift(profile, md):
+    p = json.loads(Path(profile).read_text(encoding="utf-8"))
+    facts = []
+    def walk(o, key=""):
+        if isinstance(o, dict):
+            for k, v in o.items(): walk(v, k)
+        elif isinstance(o, list):
+            for v in o: walk(v, key)
+        elif isinstance(o, str) and re.search(r"employer|company|title|role|date|start|end|from|to|year", key, re.I):
+            facts.append((key, o))
+    walk(p)
+    norm = lambda s: re.sub(r"\s+", " ", s.lower())
+    nm = norm(md)
+    return [f"{k}: {v}" for k, v in facts if norm(v) not in nm]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("md"); ap.add_argument("--profile"); ap.add_argument("--out", default=str(ROOT / "Jacob_Wynhof_Resume.pdf"))
+    a = ap.parse_args()
+    edge = next((e for e in EDGES if os.path.exists(e)), None)
+    if not edge:
+        sys.exit("Edge not found (msedge.exe)")
+    md = Path(a.md).read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        pub = td / "resume-public.md"; pub.write_text(strip_private(md), encoding="utf-8")
+        html_path = td / "resume.html"
+        subprocess.run([sys.executable, "-I", str(HERE / "build_resume.py"), str(pub), str(html_path), str(td / "resume.docx")], check=True)
+        pdf = td / "out.pdf"
+        flags = 0x00004000 | 0x08000000  # BELOW_NORMAL_PRIORITY_CLASS | CREATE_NO_WINDOW
+        subprocess.run([edge, "--headless", "--disable-gpu", "--no-pdf-header-footer", f"--user-data-dir={td / 'profile'}",
+                        f"--print-to-pdf={pdf}", html_path.as_uri()], creationflags=flags, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+        if not pdf.exists():
+            sys.exit("Edge produced no PDF")
+        ok, notes = guard(pdf, html_path)
+        print("\n".join("guard: " + n for n in notes))
+        if not ok:
+            sys.exit("GUARD FAILED - output not written")
+        shutil.copyfile(pdf, a.out)
+        print("wrote", a.out)
+        if a.profile:
+            d = drift(a.profile, md)
+            print("drift: " + ("none" if not d else f"{len(d)} profile fact(s) not in the .md (warning only):"))
+            for x in d: print("  -", x)
+        else:
+            print("drift: skipped (no --profile given)")
+
+
+if __name__ == "__main__":
+    main()

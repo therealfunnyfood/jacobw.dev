@@ -1,5 +1,6 @@
 # jacobw.dev
 
+<<<<<<< HEAD
 Personal site of Jacob Wynhof. Static HTML and CSS with no framework and no client-side JavaScript, deployed on Vercel.
 
 ## The HTML is generated, so edit `data/profile.json`
@@ -71,3 +72,21 @@ Vercel deploys from git: a push to `main` publishes https://jacobw.dev. There's 
 - `vercel.json` sets a strict CSP (no scripts, same-origin styles, fonts and images), HSTS, `nosniff`, frame denial, a referrer policy and a permissions policy. If you ever add a script, analytics or an external font, update `script-src`, `connect-src` and `font-src` in the CSP, or the browser will block it.
 - Caching: fonts are immutable for a year; images get a day plus stale-while-revalidate; HTML, CSS and the résumé PDF revalidate on every request, so a deploy shows up at once.
 - To update the résumé, replace `Jacob_Wynhof_Resume.pdf` and keep the same file name.
+=======
+Static personal site (`index.html` and pages) plus the public résumé PDF.
+
+## Rebuild the public résumé PDF
+
+```
+python tools/resume/build_public_resume.py C:\Users\jacob\job-search\profile\resume-2026-12.md [--profile path\to\profile.json]
+```
+
+Writes `Jacob_Wynhof_Resume.pdf` at the repo root. The .md is the source of truth and is only read.
+
+- Strips the phone number and ZIP, so the contact line reads `Orlando, FL | me@jacobw.dev`.
+- Renders with `tools/resume/build_resume.py` (a copy of job-search's renderer, unmodified), then headless Edge (`--headless`, below-normal priority, no window). Literal "•" bullets.
+- Guard (fails the build, writes nothing): more than one page, a phone-number pattern, a 5-digit ZIP, or no "•". Page count comes from the PDF; text comes from `pdftotext` if it is on PATH, otherwise from the intermediate HTML (the script says which).
+- Drift check (warning only, needs `--profile`): lists employer/title/date strings in profile.json that are missing from the .md.
+
+Needs Python 3 (stdlib only) and Edge. Nothing to install.
+>>>>>>> ef96fe3 (Add public résumé PDF build (headless Edge) with page/PII guard and drift check)
