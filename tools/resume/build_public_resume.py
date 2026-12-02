@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 EDGES = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
          r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"]
-PHONE = re.compile(r"(?<!\d)(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}(?!\d)")
+PHONE = re.compile(r"(?<!\d)(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}(?!\d)|(?<!\d)\d{10}(?!\d)")
 ZIP = re.compile(r"(?<![\d-])\d{5}(?:-\d{4})?(?![\d-])")
 
 
@@ -29,18 +29,12 @@ def pdf_pages(data):
 
 
 def pdf_text(pdf):
-    """pdftotext if present (Poppler); else None (caller falls back to the HTML)."""
+    """PDF text via pdftotext (Poppler); None if it is missing or fails."""
     exe = shutil.which("pdftotext")
     if not exe:
         return None
     r = subprocess.run([exe, "-layout", "-enc", "UTF-8", str(pdf), "-"], capture_output=True)
     return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
-
-
-def html_text(path):
-    import html as h
-    t = re.sub(r"<style.*?</style>", "", Path(path).read_text(encoding="utf-8"), flags=re.S)
-    return h.unescape(re.sub(r"<[^>]+>", " ", t))
 
 
 def guard(pdf, html_path):
@@ -50,11 +44,9 @@ def guard(pdf, html_path):
     if n != 1:
         ok = False
     txt = pdf_text(pdf)
-    src = "PDF text (pdftotext)"
     if txt is None:
-        src = "intermediate HTML (no PDF text extractor available)"
-        txt = html_text(html_path)
-    notes.append(f"text source: {src}")
+        return False, notes + ["pdftotext not available: cannot verify the PDF text, failing closed"]
+    notes.append("text source: PDF text (pdftotext)")
     for name, rx in (("phone", PHONE), ("zip", ZIP)):
         m = rx.search(txt)
         notes.append(f"{name} pattern: " + (f"FOUND '{m.group(0)}'" if m else "none"))
@@ -91,6 +83,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("md"); ap.add_argument("--profile", default=str(ROOT / "data" / "profile.json")); ap.add_argument("--out", default=str(ROOT / "Jacob_Wynhof_Resume.pdf"))
     a = ap.parse_args()
+    out = Path(a.out).resolve()
+    tmp = Path(tempfile.gettempdir()).resolve()
+    if not any(out.is_relative_to(d) for d in (ROOT, tmp)):
+        sys.exit(f"--out must be inside the repo ({ROOT}) or the temp dir ({tmp}): {out}")
+    a.out = str(out)
     edge = next((e for e in EDGES if os.path.exists(e)), None)
     if not edge:
         sys.exit("Edge not found (msedge.exe)")

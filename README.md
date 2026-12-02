@@ -82,9 +82,9 @@ python tools/resume/build_public_resume.py C:\Users\jacob\job-search\profile\res
 
 Writes `Jacob_Wynhof_Resume.pdf` at the repo root. The .md is the source of truth and is only read.
 
-- Strips the phone number and ZIP, so the contact line reads `Orlando, FL | me@jacobw.dev`.
+- Strips the phone number (any format, or a bare 10-digit run) and ZIP, so the contact line reads `Orlando, FL | me@jacobw.dev`.
 - Renders with `tools/resume/build_resume.py` (a copy of job-search's renderer, unmodified), then headless Edge (`--headless`, below-normal priority, no window). Literal "•" bullets.
-- Guard (fails the build, writes nothing): more than one page, a phone-number pattern, a 5-digit ZIP, or no "•". Page count comes from the PDF; text comes from `pdftotext` if it is on PATH, otherwise from the intermediate HTML (the script says which).
+- Guard (fails the build, writes nothing): more than one page, a phone-number pattern (including a bare 10-digit run), a 5-digit ZIP, or no "•". Page count and text come from the PDF; the text check needs `pdftotext` (Poppler) on PATH and the build fails closed if it is missing. `--out` must be inside the repo or the temp dir.
 - Drift check (warning only): checks `data/profile.json` (the default for `--profile`; skipped if absent) and lists experience employer/title/dates and education school/credential that are missing from the .md.
 
 Needs Python 3 (stdlib only) and Edge. Nothing to install.
