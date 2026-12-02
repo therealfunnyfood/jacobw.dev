@@ -279,6 +279,9 @@ function home() {
           ${smaller}
         </ul>
       </article>
+      <dl class="skills">
+        <div><dt>${esc(data.inDevelopment.label)}</dt><dd>${esc(data.inDevelopment.text)}</dd></div>
+      </dl>
     </div>
   </section>
 

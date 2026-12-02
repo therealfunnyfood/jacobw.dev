@@ -228,6 +228,7 @@
     { "name": "Adventure game", "tech": "Pygame", "href": "https://github.com/therealfunnyfood/adventure" },
     { "name": "Generative-AI voice assistant", "tech": "Python", "href": "https://github.com/therealfunnyfood/llm_voice_assistant" }
   ],
+  "inDevelopment": { "label": "Unreleased hardware product (in development)", "text": "product design and technical direction for the device software and a desktop companion app. Happy to walk through it in an interview." },
   "competitions": [
     { "label": "Programming", "text": "Timber Creek High School Programming Team (2022–2025); UCF High School Programming Tournament (2022–2024); Lockheed Martin CodeQuest (2023–2024); University of Florida programming contest (2023)" },
     { "label": "Cybersecurity", "text": "picoCTF (CTF, 2022); CyberChallenge (2022) and CyberLaunch (2024) cybersecurity competitions" }
