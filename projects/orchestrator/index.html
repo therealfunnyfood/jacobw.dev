@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orchestrator, a project by Jacob Wynhof</title>
-<meta name="description" content="Orchestrator is a Windows desktop app that runs several Claude Code agents on one project, coordinated by a lead agent. Built by Jacob Wynhof with Claude Code.">
+<meta name="description" content="Orchestrator is an open-source (MIT) Windows desktop app that runs a team of Claude Code agents on one project: a lead agent plans the work, runs worker threads in parallel and checks their results. Built by Jacob Wynhof with Claude Code.">
 <link rel="canonical" href="https://jacobw.dev/projects/orchestrator/">
 <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
@@ -16,7 +16,7 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Jacob Wynhof">
 <meta property="og:title" content="Orchestrator, a project by Jacob Wynhof">
-<meta property="og:description" content="Orchestrator is a Windows desktop app that runs several Claude Code agents on one project, coordinated by a lead agent. Built by Jacob Wynhof with Claude Code.">
+<meta property="og:description" content="Orchestrator is an open-source (MIT) Windows desktop app that runs a team of Claude Code agents on one project: a lead agent plans the work, runs worker threads in parallel and checks their results. Built by Jacob Wynhof with Claude Code.">
 <meta property="og:url" content="https://jacobw.dev/projects/orchestrator/">
 <meta property="og:image" content="https://jacobw.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -24,9 +24,9 @@
 <meta property="og:image:alt" content="Jacob Wynhof: Computer science student in Orlando. Returning software engineering intern on Lockheed Martin’s Red Team.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Orchestrator, a project by Jacob Wynhof">
-<meta name="twitter:description" content="Orchestrator is a Windows desktop app that runs several Claude Code agents on one project, coordinated by a lead agent. Built by Jacob Wynhof with Claude Code.">
+<meta name="twitter:description" content="Orchestrator is an open-source (MIT) Windows desktop app that runs a team of Claude Code agents on one project: a lead agent plans the work, runs worker threads in parallel and checks their results. Built by Jacob Wynhof with Claude Code.">
 <meta name="twitter:image" content="https://jacobw.dev/assets/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Orchestrator","description":"Orchestrator is a Windows desktop app that runs several Claude Code agents on one project, coordinated by a lead agent. Built by Jacob Wynhof with Claude Code.","codeRepository":"https://github.com/therealfunnyfood/Orchestrator","author":{"@type":"Person","name":"Jacob Wynhof","url":"https://jacobw.dev/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Orchestrator","description":"Orchestrator is an open-source (MIT) Windows desktop app that runs a team of Claude Code agents on one project: a lead agent plans the work, runs worker threads in parallel and checks their results. Built by Jacob Wynhof with Claude Code.","codeRepository":"https://github.com/therealfunnyfood/Orchestrator","author":{"@type":"Person","name":"Jacob Wynhof","url":"https://jacobw.dev/"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -41,30 +41,66 @@
   <header class="intro">
     <p class="meta no-print"><a href="/projects/">← All projects</a></p>
     <h1>Orchestrator</h1>
-    <p class="tagline">A Windows desktop app for running a team of Claude Code agents on one project. You give the work to a lead agent; it breaks the work into tasks and hands each one to a thread, a full Claude Code session working in your project folder. Several threads run at once.</p>
-    <dl class="facts">
-        <div><dt>Built with</dt><dd>Claude Code (AI-assisted development): designed, directed and shipped by Jacob Wynhof</dd></div>
-        <div><dt>Platform</dt><dd>Windows 10 and 11</dd></div>
-        <div><dt>Stack</dt><dd>Rust (Tokio, Axum), WebView2, JavaScript/CSS</dd></div>
-        <div><dt>Release</dt><dd>MIT-licensed, with a Windows installer</dd></div>
-    </dl>
-    <ul class="actions"><li><a href="https://github.com/therealfunnyfood/Orchestrator" data-url="github.com/therealfunnyfood/Orchestrator" rel="noopener">Source on GitHub</a></li><li><a href="https://github.com/therealfunnyfood/Orchestrator/releases" data-url="github.com/therealfunnyfood/Orchestrator/releases" rel="noopener">Releases</a></li></ul>
+    <p class="tagline">A Windows desktop app that runs a team of Claude Code agents on one project. A lead agent, the orchestrator, plans the work, hands it to worker threads running in parallel, answers their questions and checks their results before reporting back.</p>
+    <figure class="shot hero"><img src="/assets/orchestrator/01-main.png" alt="The Orchestrator window: a thread list on the left with two workspaces and four threads, and the orchestrator chat in the middle, where it has started three parallel threads and a Needs-you strip sits above the chat." width="1600" height="1000" decoding="async"><figcaption>One chat to direct several parallel Claude Code threads.</figcaption></figure>
+    <ul class="actions"><li><a href="https://github.com/therealfunnyfood/Orchestrator/releases" data-url="github.com/therealfunnyfood/Orchestrator/releases" rel="noopener">Download from Releases</a></li><li><a href="https://github.com/therealfunnyfood/Orchestrator" data-url="github.com/therealfunnyfood/Orchestrator" rel="noopener">Source on GitHub</a></li></ul>
   </header>
+
+  <section class="block">
+    <h2>Features</h2>
+    <div class="block-body prose">
+      <ul class="points features">
+        <li><strong>Lead agent and parallel threads:</strong> big jobs are split into tasks that run at the same time, and the lead agent checks each result before it reports back.</li>
+        <li><strong>Needs you:</strong> one prioritized list for questions, approvals and blockers from every workspace.</li>
+        <li><strong>Usage and cost awareness:</strong> tracks your plan’s 5-hour and weekly limits, with a plan/API mix slider and budget caps; the lead agent picks each thread’s model and effort.</li>
+        <li><strong>Auto-resume:</strong> work picks up where it left off after a usage limit resets, including after an app update, and long orchestrator conversations hand off to a fresh session on their own.</li>
+        <li><strong>Command:</strong> one orchestrator above every workspace that drafts briefs for you to approve.</li>
+        <li><strong>Signed API and phone approvals:</strong> each client has its own key and scoped grants. A phone decision is signed on the device behind a biometric check, single-use and valid for 120 seconds.</li>
+        <li><strong>Safety:</strong> permission levels, an encrypted secret vault with redaction, a hash-chained audit log, a kill switch that only you can flip from the app window, and approvals that the local API token alone can never make, enforced by the type system and tests.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block no-print" aria-labelledby="screenshots">
+    <h2 id="screenshots">Screenshots</h2>
+    <div class="block-body">
+      <p class="meta">Demo data.</p>
+      <figure class="shot"><img src="/assets/orchestrator/02-needs.png" alt="The Needs-you list with three cards: a question about which landing-page headline to use, a hand-done task to post a launch photo, and a two-step task to paste a test payment key." width="1600" height="1250" loading="lazy" decoding="async"><figcaption>Everything that needs a human, in one place, with a suggested answer where there is one.</figcaption></figure>
+      <figure class="shot"><img src="/assets/orchestrator/03-usage.png" alt="The plan usage popover above the status bar showing 42% of the 5-hour window and 31% of the weekly limit used, with reset times." width="1600" height="1000" loading="lazy" decoding="async"><figcaption>Plan limits at a glance, as Claude Code reports them.</figcaption></figure>
+      <figure class="shot"><img src="/assets/orchestrator/04-thread.png" alt="A single thread's live view, &quot;api-tests&quot;: the task it was given, file reads and writes, a test run that passed, and a summary with step count, time and cost." width="1600" height="1000" loading="lazy" decoding="async"><figcaption>Open any thread to follow its tool calls, results and cost.</figcaption></figure>
+      <figure class="shot"><img src="/assets/orchestrator/05-mix.png" alt="The Plan / API mix popover with a 3/10 slider, the last 24 hours split between plan and API cost, and the plan usage bars." width="1600" height="1000" loading="lazy" decoding="async"><figcaption>Decide how much work runs on your plan versus API credits.</figcaption></figure>
+      <figure class="shot"><img src="/assets/orchestrator/06-queue.png" alt="The approval queue holding one pending item, a launch email to subscribers, with its exact text and Approve, Edit then approve and Reject buttons." width="1600" height="1000" loading="lazy" decoding="async"><figcaption>Anything outbound waits for your approval, showing exactly what will be sent.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="details">
+    <h2 id="details">Details</h2>
+    <div class="block-body">
+      <dl class="facts">
+        <div><dt>Built with</dt><dd>Claude Code (AI-assisted development): designed, directed and shipped by Jacob Wynhof</dd></div>
+        <div><dt>Platform</dt><dd>Windows 10 or 11, 64-bit, with the WebView2 runtime (built into Windows 11)</dd></div>
+        <div><dt>License</dt><dd>MIT, open source</dd></div>
+        <div><dt>Install</dt><dd><code>Orchestrator-Setup-&lt;version&gt;.exe</code> from GitHub Releases. The installer is unsigned, so SmartScreen may warn. The built-in updater checks the release checksum.</dd></div>
+        <div><dt>Stack</dt><dd>Rust 2021 with tokio and axum 0.8 (local HTTP, WebSocket and SSE server); wry and tao for the WebView2 window; tray-icon; p256 ECDSA for signed requests; windows-sys for DPAPI and job objects; a vanilla JavaScript interface compiled into the exe. It drives the Claude Code CLI (stream-json) and gives the agents MCP tools.</dd></div>
+        <div><dt>Scale</dt><dd>As of December 2026: 59 releases, from 0.3.0 to 0.7.2-6 (November to December 2026), and more than 600 automated tests</dd></div>
+    </dl>
+    </div>
+  </section>
 
   <section class="block" aria-labelledby="architecture">
     <h2 id="architecture">Architecture</h2>
     <div class="block-body">
       <figure class="diagram">
         <ol class="dia" aria-describedby="dia-caption">
-        <li class="dia-tier"><p class="dia-place">Window</p><ul class="dia-nodes"><li><p class="dia-name">Interface</p><p class="dia-detail">HTML, JavaScript and CSS compiled into the exe, shown in WebView2</p></li><li><p class="dia-name">Tray icon</p><p class="dia-detail">closing the window keeps everything running</p></li></ul></li>
-        <li class="dia-via dia-both"><p>WebSocket for live updates and a JSON API, with a random token per launch</p></li>
-        <li class="dia-tier"><p class="dia-place">Local server on 127.0.0.1</p><ul class="dia-nodes"><li><p class="dia-name">Web server</p><p class="dia-detail">local web server; checks the Host header and the token on every call</p></li><li><p class="dia-name">App core</p><p class="dia-detail">threads, message queues, the orchestrator for each workspace, the plan/API mix</p></li><li><p class="dia-name">Runner</p><p class="dia-detail">starts each turn and reads its streamed output</p></li></ul></li>
+        <li class="dia-tier"><p class="dia-place">Window and API clients</p><ul class="dia-nodes"><li><p class="dia-name">Interface</p><p class="dia-detail">vanilla JavaScript compiled into the exe, shown in a WebView2 window</p></li><li><p class="dia-name">Tray icon</p><p class="dia-detail">closing the window keeps everything running</p></li><li><p class="dia-name">Phone and other API clients</p><p class="dia-detail">each with its own key and scoped grants; a phone’s decisions are signed on the device</p></li></ul></li>
+        <li class="dia-via dia-both"><p>WebSocket and SSE for live updates, plus a JSON API. The window uses a random token per launch; phone decisions carry a signature</p></li>
+        <li class="dia-tier"><p class="dia-place">Local server on 127.0.0.1</p><ul class="dia-nodes"><li><p class="dia-name">Web server</p><p class="dia-detail">axum; checks the Host header and the token on every call, and the signature on phone decisions</p></li><li><p class="dia-name">App core</p><p class="dia-detail">threads, message queues, the orchestrator for each workspace, the Needs-you list, usage limits and budget caps</p></li><li><p class="dia-name">Runner</p><p class="dia-detail">starts each turn and reads its streamed output</p></li></ul></li>
         <li class="dia-via dia-both"><p>Each turn runs <code>claude -p --output-format stream-json</code>; sessions call back over MCP (streamable HTTP) for task lists, questions, media and, for the lead agent, thread tools</p></li>
         <li class="dia-tier"><p class="dia-place">Claude Code sessions in your project folder</p><ul class="dia-nodes"><li><p class="dia-name">Lead agent</p><p class="dia-detail">plans the work, starts threads and reviews their results</p></li><li><p class="dia-name">Threads</p><p class="dia-detail">several at once, each a full Claude Code session with your login, settings and rules</p></li></ul></li>
-        <li class="dia-via dia-down"><p>Through Claude Code, per turn: your Claude plan or API credits</p></li>
-        <li class="dia-tier"><p class="dia-place">Anthropic</p><ul class="dia-nodes"><li><p class="dia-name">Claude models</p><p class="dia-detail">Haiku, Sonnet or Opus, chosen per thread</p></li></ul></li>
+        <li class="dia-via dia-down"><p>Per turn: Claude on your plan or API credits, or a local model if you turn that on</p></li>
+        <li class="dia-tier"><p class="dia-place">Models</p><ul class="dia-nodes"><li><p class="dia-name">Claude models (Anthropic)</p><p class="dia-detail">Haiku, Sonnet or Opus, chosen per thread</p></li><li><p class="dia-name">Local model server (your GPU)</p><p class="dia-detail">optional; Gaming mode frees the GPU when a game starts</p></li></ul></li>
         </ol>
-        <figcaption id="dia-caption">How a request moves through Orchestrator, from the window down to Claude. Everything above the last tier runs on your PC, in one executable.</figcaption>
+        <figcaption id="dia-caption">How a request moves through Orchestrator, from the window down to the models. Everything except the phone and Anthropic runs on your PC; the window, server and runner are one executable.</figcaption>
       </figure>
     </div>
   </section>
@@ -72,7 +108,7 @@
   <section class="block">
     <h2>How it works</h2>
     <div class="block-body prose">
-      <p>The lead agent talks with its threads while they work. It answers their questions, redirects them, passes results from one thread to another and reviews what each one did before it reports back. Messages you send while an agent is working go straight into its current turn.</p>
+      <p>You give the work to the orchestrator. Each task goes to a thread, a full Claude Code session working in your project folder. While threads work, the orchestrator answers their questions, redirects them and passes results from one thread to another. Messages you send while an agent is working go straight into its current turn.</p>
       <p>Each thread is your own Claude Code: it uses your login, settings, <code>CLAUDE.md</code> files, MCP servers and permission rules. The app drives it with <code>claude -p --output-format stream-json</code> and gives every session a set of MCP tools for task lists, questions, media and, for the lead agent, thread management.</p>
     </div>
   </section>
@@ -80,8 +116,9 @@
   <section class="block">
     <h2>Cost and model choice</h2>
     <div class="block-body prose">
-      <p>A slider per project sets how much work runs on a Claude Pro or Max plan and how much on API credits; when the plan hits its usage limit, turns can switch to the API. The lead agent picks Haiku, Sonnet or Opus and an effort level for each thread, and each turn records its model, effort, time and cost so later choices can be tuned.</p>
+      <p>The plan/API slider is set per project and applies to every thread and the orchestrator. The lead agent picks Haiku, Sonnet or Opus and an effort level for each thread, and each turn records its model, effort, time and cost so later choices can be tuned.</p>
       <p>The lead agent also estimates how long work will take. The app times the real work and shows it how its estimates compared, by kind of work.</p>
+      <p>Some turns can run on a local model on your own GPU instead. This is optional. A documented GPU-lock protocol lets other GPU apps take the GPU, and Gaming mode frees it when a game starts.</p>
     </div>
   </section>
 
@@ -89,14 +126,34 @@
     <h2>Permissions and safety</h2>
     <div class="block-body prose">
       <p>Each project has a permission level, from full access down to plan only. Approval requests show up as cards in the chat, where you can allow, always allow or deny with a note.</p>
-      <p>Business workspaces add an approval queue: agents can only propose actions that reach the outside world, and only you can approve them, from the app window or a paired phone with a signed approval. An approval stores a hash of the payload and its attachments, so any change afterwards voids it. Every queue event goes into an audit log where each line is hash-chained to the one before. Secrets are encrypted with Windows DPAPI and redacted from transcripts and logs.</p>
+      <p>Business workspaces add an approval queue: agents can only propose actions that reach the outside world, and only you can approve them, from the app window or a paired phone. An approval stores a hash of the payload and its attachments, so any change afterwards voids it. Secrets are encrypted with Windows DPAPI and redacted from transcripts and logs.</p>
     </div>
   </section>
 
   <section class="block">
     <h2>Under the hood</h2>
     <div class="block-body prose">
-      <p>One executable holds the window, tray icon and a local web server bound to 127.0.0.1 with a random token per launch. The interface and first-run setup are compiled into the exe. The installer needs no admin rights, and updates are checked against the release checksum before the app restarts into them.</p>
+      <p>One executable holds the window, tray icon and a local web server bound to 127.0.0.1. The interface and first-run setup are compiled into the exe, and the installer needs no admin rights.</p>
+      <p>Development is review-gated: every change gets a fresh AI reviewer before it ships, and the security tests are proven with mutation checks.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Coming soon</h2>
+    <div class="block-body prose">
+      <p>Not in the current release.</p>
+      <ul class="points features">
+        <li><strong>Content pipelines:</strong> a board showing every piece of content across its stages, with previews and one-tap approve or redo.</li>
+        <li><strong>Phone setup:</strong> change settings and pair a phone by QR code from the phone app.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block no-print" aria-labelledby="get-it">
+    <h2 id="get-it">Get Orchestrator</h2>
+    <div class="block-body">
+      <p>Open source under the MIT license. Download the installer from Releases, or read the source on GitHub.</p>
+      <ul class="actions buttons"><li><a href="https://github.com/therealfunnyfood/Orchestrator/releases" data-url="github.com/therealfunnyfood/Orchestrator/releases" rel="noopener">Download from Releases</a></li><li><a href="https://github.com/therealfunnyfood/Orchestrator" data-url="github.com/therealfunnyfood/Orchestrator" rel="noopener">Source on GitHub</a></li></ul>
     </div>
   </section>
 

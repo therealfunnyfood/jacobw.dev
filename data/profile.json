@@ -64,25 +64,52 @@
       "repo": "https://github.com/therealfunnyfood/Orchestrator",
       "page": {
         "title": "Orchestrator",
-        "description": "Orchestrator is a Windows desktop app that runs several Claude Code agents on one project, coordinated by a lead agent. Built by Jacob Wynhof with Claude Code.",
-        "lede": "A Windows desktop app for running a team of Claude Code agents on one project. You give the work to a lead agent; it breaks the work into tasks and hands each one to a thread, a full Claude Code session working in your project folder. Several threads run at once.",
+        "description": "Orchestrator is an open-source (MIT) Windows desktop app that runs a team of Claude Code agents on one project: a lead agent plans the work, runs worker threads in parallel and checks their results. Built by Jacob Wynhof with Claude Code.",
+        "lede": "A Windows desktop app that runs a team of Claude Code agents on one project. A lead agent, the orchestrator, plans the work, hands it to worker threads running in parallel, answers their questions and checks their results before reporting back.",
         "facts": [
           ["Built with", "Claude Code (AI-assisted development): designed, directed and shipped by Jacob Wynhof"],
-          ["Platform", "Windows 10 and 11"],
-          ["Stack", "Rust (Tokio, Axum), WebView2, JavaScript/CSS"],
-          ["Release", "MIT-licensed, with a Windows installer"]
+          ["Platform", "Windows 10 or 11, 64-bit, with the WebView2 runtime (built into Windows 11)"],
+          ["License", "MIT, open source"],
+          ["Install", "`Orchestrator-Setup-<version>.exe` from GitHub Releases. The installer is unsigned, so SmartScreen may warn. The built-in updater checks the release checksum."],
+          ["Stack", "Rust 2021 with tokio and axum 0.8 (local HTTP, WebSocket and SSE server); wry and tao for the WebView2 window; tray-icon; p256 ECDSA for signed requests; windows-sys for DPAPI and job objects; a vanilla JavaScript interface compiled into the exe. It drives the Claude Code CLI (stream-json) and gives the agents MCP tools."],
+          ["Scale", "As of December 2026: 59 releases, from 0.3.0 to 0.7.2-6 (November to December 2026), and more than 600 automated tests"]
         ],
+        "hero": { "src": "/assets/orchestrator/01-main.png", "width": 1600, "height": 1000, "alt": "The Orchestrator window: a thread list on the left with two workspaces and four threads, and the orchestrator chat in the middle, where it has started three parallel threads and a Needs-you strip sits above the chat.", "caption": "One chat to direct several parallel Claude Code threads." },
+        "gallery": {
+          "heading": "Screenshots",
+          "note": "Demo data.",
+          "images": [
+            { "src": "/assets/orchestrator/02-needs.png", "width": 1600, "height": 1250, "alt": "The Needs-you list with three cards: a question about which landing-page headline to use, a hand-done task to post a launch photo, and a two-step task to paste a test payment key.", "caption": "Everything that needs a human, in one place, with a suggested answer where there is one." },
+            { "src": "/assets/orchestrator/03-usage.png", "width": 1600, "height": 1000, "alt": "The plan usage popover above the status bar showing 42% of the 5-hour window and 31% of the weekly limit used, with reset times.", "caption": "Plan limits at a glance, as Claude Code reports them." },
+            { "src": "/assets/orchestrator/04-thread.png", "width": 1600, "height": 1000, "alt": "A single thread's live view, \"api-tests\": the task it was given, file reads and writes, a test run that passed, and a summary with step count, time and cost.", "caption": "Open any thread to follow its tool calls, results and cost." },
+            { "src": "/assets/orchestrator/05-mix.png", "width": 1600, "height": 1000, "alt": "The Plan / API mix popover with a 3/10 slider, the last 24 hours split between plan and API cost, and the plan usage bars.", "caption": "Decide how much work runs on your plan versus API credits." },
+            { "src": "/assets/orchestrator/06-queue.png", "width": 1600, "height": 1000, "alt": "The approval queue holding one pending item, a launch email to subscribers, with its exact text and Approve, Edit then approve and Reject buttons.", "caption": "Anything outbound waits for your approval, showing exactly what will be sent." }
+          ]
+        },
+        "features": {
+          "heading": "Features",
+          "items": [
+            ["Lead agent and parallel threads", "big jobs are split into tasks that run at the same time, and the lead agent checks each result before it reports back."],
+            ["Needs you", "one prioritized list for questions, approvals and blockers from every workspace."],
+            ["Usage and cost awareness", "tracks your plan’s 5-hour and weekly limits, with a plan/API mix slider and budget caps; the lead agent picks each thread’s model and effort."],
+            ["Auto-resume", "work picks up where it left off after a usage limit resets, including after an app update, and long orchestrator conversations hand off to a fresh session on their own."],
+            ["Command", "one orchestrator above every workspace that drafts briefs for you to approve."],
+            ["Signed API and phone approvals", "each client has its own key and scoped grants. A phone decision is signed on the device behind a biometric check, single-use and valid for 120 seconds."],
+            ["Safety", "permission levels, an encrypted secret vault with redaction, a hash-chained audit log, a kill switch that only you can flip from the app window, and approvals that the local API token alone can never make, enforced by the type system and tests."]
+          ]
+        },
         "diagram": {
-          "caption": "How a request moves through Orchestrator, from the window down to Claude. Everything above the last tier runs on your PC, in one executable.",
+          "caption": "How a request moves through Orchestrator, from the window down to the models. Everything except the phone and Anthropic runs on your PC; the window, server and runner are one executable.",
           "rows": [
-            { "place": "Window", "nodes": [
-              ["Interface", "HTML, JavaScript and CSS compiled into the exe, shown in WebView2"],
-              ["Tray icon", "closing the window keeps everything running"]
+            { "place": "Window and API clients", "nodes": [
+              ["Interface", "vanilla JavaScript compiled into the exe, shown in a WebView2 window"],
+              ["Tray icon", "closing the window keeps everything running"],
+              ["Phone and other API clients", "each with its own key and scoped grants; a phone’s decisions are signed on the device"]
             ] },
-            { "via": "WebSocket for live updates and a JSON API, with a random token per launch", "dir": "both" },
+            { "via": "WebSocket and SSE for live updates, plus a JSON API. The window uses a random token per launch; phone decisions carry a signature", "dir": "both" },
             { "place": "Local server on 127.0.0.1", "nodes": [
-              ["Web server", "local web server; checks the Host header and the token on every call"],
-              ["App core", "threads, message queues, the orchestrator for each workspace, the plan/API mix"],
+              ["Web server", "axum; checks the Host header and the token on every call, and the signature on phone decisions"],
+              ["App core", "threads, message queues, the orchestrator for each workspace, the Needs-you list, usage limits and budget caps"],
               ["Runner", "starts each turn and reads its streamed output"]
             ] },
             { "via": "Each turn runs `claude -p --output-format stream-json`; sessions call back over MCP (streamable HTTP) for task lists, questions, media and, for the lead agent, thread tools", "dir": "both" },
@@ -90,9 +117,10 @@
               ["Lead agent", "plans the work, starts threads and reviews their results"],
               ["Threads", "several at once, each a full Claude Code session with your login, settings and rules"]
             ] },
-            { "via": "Through Claude Code, per turn: your Claude plan or API credits", "dir": "down" },
-            { "place": "Anthropic", "nodes": [
-              ["Claude models", "Haiku, Sonnet or Opus, chosen per thread"]
+            { "via": "Per turn: Claude on your plan or API credits, or a local model if you turn that on", "dir": "down" },
+            { "place": "Models", "nodes": [
+              ["Claude models (Anthropic)", "Haiku, Sonnet or Opus, chosen per thread"],
+              ["Local model server (your GPU)", "optional; Gaming mode frees the GPU when a game starts"]
             ] }
           ]
         },
@@ -100,35 +128,49 @@
           {
             "heading": "How it works",
             "paragraphs": [
-              "The lead agent talks with its threads while they work. It answers their questions, redirects them, passes results from one thread to another and reviews what each one did before it reports back. Messages you send while an agent is working go straight into its current turn.",
+              "You give the work to the orchestrator. Each task goes to a thread, a full Claude Code session working in your project folder. While threads work, the orchestrator answers their questions, redirects them and passes results from one thread to another. Messages you send while an agent is working go straight into its current turn.",
               "Each thread is your own Claude Code: it uses your login, settings, `CLAUDE.md` files, MCP servers and permission rules. The app drives it with `claude -p --output-format stream-json` and gives every session a set of MCP tools for task lists, questions, media and, for the lead agent, thread management."
             ]
           },
           {
             "heading": "Cost and model choice",
             "paragraphs": [
-              "A slider per project sets how much work runs on a Claude Pro or Max plan and how much on API credits; when the plan hits its usage limit, turns can switch to the API. The lead agent picks Haiku, Sonnet or Opus and an effort level for each thread, and each turn records its model, effort, time and cost so later choices can be tuned.",
-              "The lead agent also estimates how long work will take. The app times the real work and shows it how its estimates compared, by kind of work."
+              "The plan/API slider is set per project and applies to every thread and the orchestrator. The lead agent picks Haiku, Sonnet or Opus and an effort level for each thread, and each turn records its model, effort, time and cost so later choices can be tuned.",
+              "The lead agent also estimates how long work will take. The app times the real work and shows it how its estimates compared, by kind of work.",
+              "Some turns can run on a local model on your own GPU instead. This is optional. A documented GPU-lock protocol lets other GPU apps take the GPU, and Gaming mode frees it when a game starts."
             ]
           },
           {
             "heading": "Permissions and safety",
             "paragraphs": [
               "Each project has a permission level, from full access down to plan only. Approval requests show up as cards in the chat, where you can allow, always allow or deny with a note.",
-              "Business workspaces add an approval queue: agents can only propose actions that reach the outside world, and only you can approve them, from the app window or a paired phone with a signed approval. An approval stores a hash of the payload and its attachments, so any change afterwards voids it. Every queue event goes into an audit log where each line is hash-chained to the one before. Secrets are encrypted with Windows DPAPI and redacted from transcripts and logs."
+              "Business workspaces add an approval queue: agents can only propose actions that reach the outside world, and only you can approve them, from the app window or a paired phone. An approval stores a hash of the payload and its attachments, so any change afterwards voids it. Secrets are encrypted with Windows DPAPI and redacted from transcripts and logs."
             ]
           },
           {
             "heading": "Under the hood",
             "paragraphs": [
-              "One executable holds the window, tray icon and a local web server bound to 127.0.0.1 with a random token per launch. The interface and first-run setup are compiled into the exe. The installer needs no admin rights, and updates are checked against the release checksum before the app restarts into them."
+              "One executable holds the window, tray icon and a local web server bound to 127.0.0.1. The interface and first-run setup are compiled into the exe, and the installer needs no admin rights.",
+              "Development is review-gated: every change gets a fresh AI reviewer before it ships, and the security tests are proven with mutation checks."
+            ]
+          },
+          {
+            "heading": "Coming soon",
+            "paragraphs": ["Not in the current release."],
+            "items": [
+              ["Content pipelines", "a board showing every piece of content across its stages, with previews and one-tap approve or redo."],
+              ["Phone setup", "change settings and pair a phone by QR code from the phone app."]
             ]
           }
         ],
+        "cta": {
+          "heading": "Get Orchestrator",
+          "text": "Open source under the MIT license. Download the installer from Releases, or read the source on GitHub."
+        },
         "notes": ["orchestrator-design"],
         "links": [
-          { "label": "Source on GitHub", "href": "https://github.com/therealfunnyfood/Orchestrator" },
-          { "label": "Releases", "href": "https://github.com/therealfunnyfood/Orchestrator/releases" }
+          { "label": "Download from Releases", "href": "https://github.com/therealfunnyfood/Orchestrator/releases" },
+          { "label": "Source on GitHub", "href": "https://github.com/therealfunnyfood/Orchestrator" }
         ]
       }
     },

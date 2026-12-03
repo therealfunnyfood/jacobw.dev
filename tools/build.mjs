@@ -355,34 +355,80 @@ ${inDev}
 function projectPage(p) {
   const pg = p.page;
   const facts = pg.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${inline(v)}</dd></div>`).join("\n        ");
-  const sections = pg.sections
-    .map(
-      (s) => `<section class="block">
+  // A section has paragraphs, a bullet list of [name, text] items, or both.
+  const items = (list) =>
+    list && list.length
+      ? `\n      <ul class="points features">\n        ${list
+          .map(([name, text]) => `<li><strong>${esc(name)}:</strong> ${inline(text)}</li>`)
+          .join("\n        ")}\n      </ul>`
+      : "";
+  const section = (s) => `<section class="block">
     <h2>${esc(s.heading)}</h2>
-    <div class="block-body prose">
-      ${s.paragraphs.map((x) => `<p>${inline(x)}</p>`).join("\n      ")}
+    <div class="block-body prose">${(s.paragraphs || []).map((x) => `\n      <p>${inline(x)}</p>`).join("")}${items(s.items)}
     </div>
-  </section>`
-    )
-    .join("\n\n  ");
+  </section>`;
+  const sections = pg.sections.map(section).join("\n\n  ");
   const links = pg.links.length
     ? `
     <ul class="actions">${pg.links.map((l) => `<li>${plink(l.href, esc(l.label))}</li>`).join("")}</ul>`
     : "";
+  // Screenshots: the hero sits under the intro; the gallery follows Features.
+  const shot = (im, cls, lazy) =>
+    `<figure class="${cls}"><img src="${esc(im.src)}" alt="${esc(im.alt)}" width="${im.width}" height="${im.height}"${
+      lazy ? ' loading="lazy"' : ""
+    } decoding="async"><figcaption>${inline(im.caption)}</figcaption></figure>`;
+  const hero = pg.hero ? `
+    ${shot(pg.hero, "shot hero", false)}` : "";
+  const gallery = pg.gallery
+    ? `
+
+  <section class="block no-print" aria-labelledby="screenshots">
+    <h2 id="screenshots">${esc(pg.gallery.heading)}</h2>
+    <div class="block-body">${pg.gallery.note ? `
+      <p class="meta">${inline(pg.gallery.note)}</p>` : ""}
+      ${pg.gallery.images.map((im) => shot(im, "shot", true)).join("\n      ")}
+    </div>
+  </section>`
+    : "";
+  // Pages with a feature list show the facts after it, under their own heading.
+  const factsList = `<dl class="facts">
+        ${facts}
+    </dl>`;
+  const details = pg.features ? `
+
+  <section class="block" aria-labelledby="details">
+    <h2 id="details">Details</h2>
+    <div class="block-body">
+      ${factsList}
+    </div>
+  </section>` : "";
+  const features = pg.features ? `
+
+  ${section(pg.features)}` : "";
   const diagram = pg.diagram ? `
 
   ${diagramBlock(pg.diagram)}` : "";
+  // Closing call to action: the page's links again, drawn as buttons.
+  const cta = pg.cta
+    ? `
+
+  <section class="block no-print" aria-labelledby="get-it">
+    <h2 id="get-it">${esc(pg.cta.heading)}</h2>
+    <div class="block-body">
+      <p>${inline(pg.cta.text)}</p>
+      <ul class="actions buttons">${pg.links.map((l) => `<li>${plink(l.href, esc(l.label))}</li>`).join("")}</ul>
+    </div>
+  </section>`
+    : "";
   const body = `<main id="main" class="wrap">
   <header class="intro">
     <p class="meta no-print">${link("/projects/", "← All projects")}</p>
     <h1>${esc(pg.title)}</h1>
-    <p class="tagline">${inline(pg.lede)}</p>
-    <dl class="facts">
-        ${facts}
-    </dl>${links}
-  </header>${diagram}
+    <p class="tagline">${inline(pg.lede)}</p>${pg.features ? "" : `
+    ${factsList}`}${hero}${links}
+  </header>${features}${gallery}${details}${diagram}
 
-  ${sections}${projectNotes(pg)}
+  ${sections}${cta}${projectNotes(pg)}
 
   <section class="block no-print">
     <h2>More</h2>

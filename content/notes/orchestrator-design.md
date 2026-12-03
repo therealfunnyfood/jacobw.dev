@@ -20,7 +20,7 @@ The main security decision was to treat the agents as untrusted callers of the a
 
 - The server listens on the loopback interface only, checks the Host header against DNS rebinding, and requires a random token that changes every launch, compared in constant time.
 - The token alone isn't enough to act as a session. Every agent can read that token, so each session's MCP endpoint also needs that session's own secret, and the config file that holds it is deleted once the CLI has read it.
-- Decisions never travel over HTTP. In business workspaces, agents can propose outbound actions (publishing, messaging, spending) but can't carry them out. An approval click reaches the app through the webview's private IPC channel, because threads can read the HTTP token. A unit test fails the build if any agent-facing tool name looks like it could approve, reject or decide.
+- Window decisions never travel over HTTP, and the HTTP token alone can never decide; phone decisions must be signed on the device. In business workspaces, agents can propose outbound actions (publishing, messaging, spending) but can't carry them out. An approval click reaches the app through the webview's private IPC channel, because threads can read the HTTP token. A unit test fails the build if any agent-facing tool name looks like it could approve, reject or decide.
 - An approval stores a hash of everything it covers: the action type, the payload, who executes it and the bytes of every attachment. Agents only get items whose hash still matches, so a file swapped after I approve it voids the approval.
 
 The tradeoff is friction. A one-click approve from an agent's own chat would have been simpler, but it would have let a compromised thread approve itself.
@@ -31,6 +31,6 @@ Secrets are encrypted with Windows DPAPI and kept in their own file, never in th
 
 ## Phone approvals and the audit log
 
-The app also accepts signed approvals from a paired phone. The phone signs its decision with a P-256 key behind Face ID, over a string that includes the item's current payload hash, a timestamp within 120 seconds and a nonce it hasn't used before. Pairing goes through a native Windows dialog where I type the fingerprint my phone shows. The dialog accepts only hardware keystrokes, so an agent that can script the window can't type into it. The source documents where that stops: a same-user process with a UIAccess token could still get past it.
+The app also accepts signed approvals from a paired phone. The phone signs its decision with a P-256 key behind Face ID, over a string that includes the item's current payload hash, a timestamp within 120 seconds and a nonce it hasn't used before. To pair a phone, I paste its bundle in the app's settings, check the fingerprint, and then allow phone decisions for the workspace.
 
 Every queued, approved, rejected, executed or voided item is appended to an audit log. Each line ends with a hash over the previous line's hash and its own text, so an edited, inserted or deleted line breaks the chain, and the next entry the app writes records a `TAMPER:` line.

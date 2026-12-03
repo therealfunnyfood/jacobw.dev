@@ -138,6 +138,32 @@ code {
 }
 .actions.small { margin-top: 0.25rem; }
 .actions.small a { font-weight: 400; }
+/* Closing call to action on a project page: ruled buttons, same ink and accent. */
+.actions.buttons { gap: 0.75rem; }
+.actions.buttons a {
+  padding-inline: 1.125rem;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  text-decoration: none;
+  transition: color var(--dur-fast) ease-out, border-color var(--dur-fast) ease-out;
+}
+.actions.buttons a:hover { color: var(--accent); border-color: var(--accent); }
+.features li + li { margin-top: 0.5rem; }
+.block-body > .facts:first-child { margin-top: 0; }
+
+/* Screenshots: full column width, scaled down, never up. */
+.shot { margin: 0; }
+.shot img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--muted);
+}
+.shot figcaption { margin-top: 0.5rem; color: var(--muted); font-size: var(--fs-small); max-width: 60ch; }
+.shot + .shot { margin-top: 2.25rem; }
+.block-body > .meta + .shot { margin-top: 0.75rem; }
+.hero { margin-top: clamp(2rem, 1.5rem + 2vw, 3rem); }
 .note { color: var(--muted); font-weight: 400; }
 .all-projects { margin-top: 2.75rem; }
 .all-projects a { display: inline-block; padding-block: 0.75rem; font-weight: 500; }
@@ -382,6 +408,10 @@ code {
   .actions { margin-top: 0.3rem; column-gap: 1.1rem; }
   .actions a { min-height: 0; font-weight: 400; }
   .actions .print-only { color: var(--ink); }
+  .features li + li { margin-top: 0.1rem; }
+  .hero { margin-top: 0.5rem; max-width: 4.5in; break-inside: avoid; }
+  .hero img { border-color: var(--ink); }
+  .shot figcaption { margin-top: 0.15rem; }
 
   .block {
     grid-template-columns: 6.5rem minmax(0, 1fr);
