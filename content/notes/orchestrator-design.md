@@ -31,6 +31,6 @@ Secrets are encrypted with Windows DPAPI and kept in their own file, never in th
 
 ## Phone approvals and the audit log
 
-The app also accepts signed approvals from a paired phone. The phone signs its decision with a P-256 key behind Face ID, over a string that includes the item's current payload hash, a timestamp within 120 seconds and a nonce it hasn't used before. To pair a phone, I paste its bundle in the app's settings, check the fingerprint, and then allow phone decisions for the workspace.
+The app also accepts signed approvals from a paired phone. The phone signs its decision with a P-256 key behind Face ID, over a string that includes the item's current payload hash, a timestamp within 120 seconds and a nonce it hasn't used before. To pair a phone, I scan the QR code the window shows, type its short code, or paste the phone's bundle. Then I type the fingerprint the phone shows to confirm and allow phone decisions for the workspace.
 
 Every queued, approved, rejected, executed or voided item is appended to an audit log. Each line ends with a hash over the previous line's hash and its own text, so an edited, inserted or deleted line breaks the chain, and the next entry the app writes records a `TAMPER:` line.

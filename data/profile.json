@@ -72,7 +72,7 @@
           ["License", "MIT, open source"],
           ["Install", "`Orchestrator-Setup-<version>.exe` from GitHub Releases. The installer is unsigned, so SmartScreen may warn. The built-in updater checks the release checksum."],
           ["Stack", "Rust 2021 with tokio and axum 0.8 (local HTTP, WebSocket and SSE server); wry and tao for the WebView2 window; tray-icon; p256 ECDSA for signed requests; windows-sys for DPAPI and job objects; a vanilla JavaScript interface compiled into the exe. It drives the Claude Code CLI (stream-json) and gives the agents MCP tools."],
-          ["Scale", "As of December 2026: 61 releases, from 0.3.0 to 0.7.2-7 (November to December 2026), and 679 automated tests"]
+          ["Scale", "As of December 2026: 63 releases, from 0.3.0 to 0.7.4 (November to December 2026), and 796 automated tests"]
         ],
         "hero": { "src": "/assets/orchestrator/01-main.png", "width": 1600, "height": 1000, "alt": "The Orchestrator window: a thread list on the left with two workspaces and four threads, and the orchestrator chat in the middle, where it has started three parallel threads and a Needs-you strip sits above the chat.", "caption": "One chat to direct several parallel Claude Code threads." },
         "gallery": {
@@ -91,11 +91,11 @@
           "items": [
             ["Lead agent and parallel threads", "big jobs are split into tasks that run at the same time, and the lead agent checks each result before it reports back."],
             ["Needs you", "one prioritized list for questions, approvals and blockers from every workspace."],
-            ["Usage and cost awareness", "tracks your plan’s 5-hour and weekly limits, with a plan/API mix slider and budget caps; the lead agent picks each thread’s model and effort."],
+            ["Usage and cost awareness", "tracks your plan’s 5-hour and weekly limits, with a plan/API mix slider and budget caps; the lead agent picks each thread’s model and effort. Agents can see it too: the `plan_usage` tool gives the 5-hour and weekly use and when they reset."],
             ["Auto-resume", "work picks up where it left off after a usage limit resets, including after an app update, and long orchestrator conversations hand off to a fresh session on their own."],
-            ["Command", "one pinned chat that sees every open workspace, messages other sessions, creates new workspaces and drafts a starting brief for you to edit and approve."],
+            ["Command", "one pinned chat that sees every open workspace, messages other sessions, creates new workspaces and drafts a starting brief for you to edit and approve. Orchestrators and threads can reply to it directly."],
             ["Content pipelines (early version)", "a board that previews each piece of content, with Approve or Redo in the app window; not yet on the phone."],
-            ["Signed API and phone approvals", "each client has its own key and scoped grants. A phone decision is signed on the device behind a biometric check, single-use and valid for 120 seconds."],
+            ["Signed API and phone approvals", "each client has its own key and scoped grants. Pair a phone by scanning the QR code the window shows, or by pasting its bundle. If you grant it, a paired phone can also change safe settings and spending limits. A phone decision is signed on the device behind a biometric check, single-use and valid for 120 seconds."],
             ["Safety", "permission levels, an encrypted secret vault with redaction, a hash-chained audit log, a kill switch that only you can flip from the app window, and approvals that the local API token alone can never make, enforced by the type system and tests."]
           ]
         },
@@ -153,13 +153,6 @@
             "paragraphs": [
               "One executable holds the window, tray icon and a local web server bound to 127.0.0.1. The interface and first-run setup are compiled into the exe, and the installer needs no admin rights.",
               "Development is review-gated: every change gets a fresh AI reviewer before it ships, and the security tests are proven with mutation checks."
-            ]
-          },
-          {
-            "heading": "Coming soon",
-            "paragraphs": ["Not in the current release."],
-            "items": [
-              ["Phone setup", "phone settings with QR pairing, planned for 0.7.3."]
             ]
           }
         ],
